@@ -23,7 +23,7 @@ Express 5 (5.3.x current; 5.1 is fine, Node 18+ required). If a file still uses
 ## Project Structure
 
 One folder per domain. Inside it, every module lives in the folder named for its
-kind. The only file at a domain's root is `index.ts`, which exports its router.
+kind. Nothing sits at a domain's root; `app.ts` imports each `routes/` file directly.
 
 ```
 src/
@@ -32,7 +32,6 @@ src/
     services/   expenses.ts  expenses.test.ts
     schemas/    expense.ts                   # zod schemas + their z.infer types
     types/      expense.ts                   # types with no schema
-    index.ts
   shared/       same kind folders, plus middleware/, for code 2+ domains use
   app.ts        mounts every domain router, then the error handler
   server.ts     listen + shutdown
@@ -45,7 +44,7 @@ GOOD src/expenses/schemas/expense.ts
 ```
 
 A test sits next to the file it tests and carries its name; a test of a whole
-flow goes in `tests/`. Create a kind folder when its first file arrives, not before. Import another domain through its `index.ts` only.
+flow goes in `tests/`. Create a kind folder when its first file arrives, not before. Import the file you use, never a folder `index.ts`; the gate fails a repo that has one.
 
 ## 1. Async Errors Forward Themselves — Stop Wrapping
 
