@@ -127,6 +127,16 @@ structure_check() {
   echo
 }
 
+# The whole repo, not the diff: an old barrel slows every test run as much as a new one.
+barrel_check() {
+  barrels=$(node "$HERE/barrel-check.mjs") && return 0
+  echo "BARRELS — folder index files that re-export or merge other modules:"
+  printf '%s\n' "$barrels" | sed 's/^/  /'
+  echo "  A change behind one reruns every test that imports it. Import each file directly and delete the index."
+  echo
+  return 1
+}
+
 # Called when nothing else in the diff is gated, so the gate would otherwise pass it.
 structure_fail() {
   echo "ship-gate: FAIL in ${SECONDS}s — deal with the findings above, then run this again."

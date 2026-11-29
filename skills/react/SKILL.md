@@ -281,7 +281,7 @@ function Dashboard() {
 
 ## Project Structure
 
-One folder per domain. Inside it, every file lives in the folder named for its kind. The only file at a feature's root is `index.ts`.
+One folder per domain. Inside it, every file lives in the folder named for its kind. Nothing sits at a feature's root, not even an `index.ts`.
 
 ```
 src/
@@ -294,7 +294,6 @@ src/
     types/        destino.ts                          # types with no schema
     utils/        monthFromUrl.ts  monthFromUrl.test.ts
     test/         fixtures.ts                         # fixtures shared by this feature's tests
-    index.ts                                          # public API only
   shared/         same kind folders, for code 2+ features use
   routes/ or pages/                                   # wherever the router wants them; thin
 ```
@@ -303,11 +302,12 @@ src/
 BAD  features/search/useDismiss.ts            hook at the feature root
 BAD  features/legal/components.test.ts        one test file for many components
 BAD  src/components/DestinoTable.tsx          domain component outside its feature
+BAD  features/destinos/index.ts               barrel: a change behind it reruns every test importing it
 GOOD features/search/hooks/useDismiss.ts
 GOOD features/legal/components/LegalPage.test.tsx
 ```
 
-A test sits next to the file it tests and carries its name; in a project that already keeps tests in `__tests__/`, follow it. A test of a whole flow goes in `src/test/`. Create a kind folder when its first file arrives, not before. Import another feature through its `index.ts` only. Colocate first; move to `shared/` when 2+ features need it.
+A test sits next to the file it tests and carries its name; in a project that already keeps tests in `__tests__/`, follow it. A test of a whole flow goes in `src/test/`. Create a kind folder when its first file arrives, not before. Import the file you use, never a folder `index.ts`; the gate fails a repo that has one. Colocate first; move to `shared/` when 2+ features need it.
 
 ## Rules
 

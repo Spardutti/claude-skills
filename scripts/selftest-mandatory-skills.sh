@@ -66,6 +66,20 @@ must "a skill listed under custom is mandatory"  brand   web/site.css       mark
 must "loading the custom skill clears it"        allow   web/site.css       loaded:brand
 must "a hand-made skill not listed is not"       allow   web/site.scss      marker
 
+# The deny must hand over the skill itself, so the retry passes both gates with
+# no Skill call and no ack in between.
+N=$((N+1))
+rm -f /tmp/claude-skill-gate-$MSID /tmp/claude-skill-loaded-$MSID-* /tmp/claude-skill-acked-$MSID-*
+printf -- '---\nname: rx\ntracks: react@19.2\nmetadata:\n  gate-paths: "**/*.tsx, **/*.jsx"\n---\n## Rules\n- rx-only-rule\n' > .claude/skills/rx/SKILL.md
+WIN=$(printf '{"session_id":"%s","tool_name":"Write","tool_input":{"file_path":"src/App.tsx"}}' "$MSID")
+first=$(printf '%s' "$WIN" | bash "$SKG")
+retry=$(printf '%s' "$WIN" | bash "$SKG")$(printf '%s' "$WIN" | bash .claude/hooks/skill-application-gate.sh)
+case "$first|$retry" in
+  *"rx-only-rule"*"|") PASS=$((PASS+1)); printf '  ok   %s\n' "the deny carries the skill, and the retry passes both gates" ;;
+  *) FAIL=$((FAIL+1)); printf '  FAIL %s — first %.120s | retry %.200s\n' "the deny carries the skill, and the retry passes both gates" "$first" "$retry" ;;
+esac
+rm -f /tmp/claude-skill-acked-$MSID-*
+
 # The same file written through Bash must reach the same verdict, or the
 # heredoc route walks past the mandatory skills the structured tools enforce.
 N=$((N+1))
