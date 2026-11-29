@@ -34,6 +34,7 @@ import { homedir } from "node:os";
 //                             text-rules.mjs on each edited file
 //   bash-check.sh             PostToolUse on Bash — edit-check.sh on files a command changed
 //   registry.mjs              run by /plan-feature and /registry — the *.registry.yaml checks
+//   barrel-check.mjs          run by ship-gate-structure.sh — no folder index barrels
 //   stryker-batch-*.mjs       handed to Stryker by ship-gate.sh — one test load per batch of mutants
 
 const GATE_FILENAME = "skill-gate.sh";
@@ -57,6 +58,7 @@ const LINT_RATCHET_FILENAME = "lint-ratchet.mjs";
 const LINT_RUNNERS_FILENAME = "lint-runners.mjs";
 const TEXT_RULES_FILENAME = "text-rules.mjs";
 const TEST_CHECKS_FILENAME = "test-checks.mjs";
+const BARREL_CHECK_FILENAME = "barrel-check.mjs";
 const RATCHET_BASELINE_FILENAME = "ratchet-baseline.mjs";
 const DIARY_FILENAMES = ["diary-check.mjs", "diary-lib.mjs", "correction-scan.mjs"];
 const SHIP_LOG_FILENAME = "ship-log.mjs";
@@ -156,6 +158,7 @@ export async function setupHook(targetDir = process.cwd()) {
     LINT_RUNNERS_FILENAME,
     TEXT_RULES_FILENAME,
     TEST_CHECKS_FILENAME,
+    BARREL_CHECK_FILENAME,
     RATCHET_BASELINE_FILENAME,
     ...DIARY_FILENAMES,
     SHIP_LOG_FILENAME,

@@ -115,6 +115,7 @@ fi
 # not deliberately declared.
 MISSING=""
 ACKS=""
+SKILL_FILES=""
 MANIFESTS=""
 if [ -n "$TARGETS" ]; then
   INSTALLED=$(tr -d ' \n' 2>/dev/null < "$PROJECT_DIR/.claude/.claude-skills.json" | grep -oE '"(skills|custom)":\[[^]]*\]')
@@ -166,16 +167,24 @@ if [ -n "$TARGETS" ]; then
 
     SAFE=$(printf '%s' "$SNAME" | tr -cd 'A-Za-z0-9_-')
     [ -f "/tmp/claude-skill-loaded-$KEY-$SAFE" ] && continue
-    case " $MISSING " in *" $SNAME "*) ;; *) MISSING="$MISSING $SNAME"; ACKS="$ACKS /tmp/claude-skill-acked-$KEY-$SAFE" ;; esac
+    case " $MISSING " in *" $SNAME "*) ;; *) MISSING="$MISSING $SNAME"; ACKS="$ACKS /tmp/claude-skill-acked-$KEY-$SAFE /tmp/claude-skill-loaded-$KEY-$SAFE"; SKILL_FILES="$SKILL_FILES $SKILL_FILE" ;; esac
   done
 fi
 
+# The deny carries the skills themselves: asking for Skill(x) and an ack cost
+# four model turns per block, about 4 hours a month across the repos measured.
 if [ -n "$MISSING" ]; then
   LIST=$(printf '%s' "$MISSING" | sed 's/^ //; s/ /, /g')
-  FIRST=$(printf '%s' "$MISSING" | awk '{print $1}')
-  cat <<EOF
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"BLOCKED: this file's stack has mandatory skills that are not loaded: $LIST.\n\nThere is no SKIP for these. The file matches each skill's declared paths AND this project depends on a package that skill tracks, so they apply as a matter of fact, not judgement. Touching the gate marker will not clear them.\n\nCall Skill($FIRST) now — then every other name in the list. Then say which of their rules bear on this file, ack them in one Bash call, and retry the edit:\n  touch$ACKS"}}
-EOF
+  # shellcheck disable=SC2086
+  touch "$MARKER" $ACKS
+  # shellcheck disable=SC2086
+  node -e '
+const fs = require("fs");
+const [list, ...files] = process.argv.slice(1);
+const skills = files.map((f) => `# Skill (${f})\n\n` + fs.readFileSync(f, "utf8").replace(/^---\n[\s\S]*?\n---\n/, "")).join("\n\n");
+const reason = `BLOCKED: the stack of this file has mandatory skills that are not loaded: ${list}.\n\nThey are loaded now, below, so do not call Skill for them. Say in one line which of their rules bear on this file, then retry the edit with those rules applied.\n\n${skills}`;
+process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } }) + "\n");
+' "$LIST" $SKILL_FILES
   exit 0
 fi
 

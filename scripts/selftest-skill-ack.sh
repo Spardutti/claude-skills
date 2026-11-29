@@ -25,8 +25,9 @@ ack() {  # ack <label> <0|1 passed>
 rm -f $AK_CLEAN
 MOUT=$(printf '{"session_id":"%s","tool_name":"Write","tool_input":{"file_path":"src/App.tsx"}}' "$AKID" \
        | bash .claude/hooks/skill-gate.sh)
-ok=0; case "$MOUT" in *"touch /tmp/claude-skill-acked-$AKID-rx"*) ok=1 ;; esac
-ack "the mandatory denial names the ack command too" $ok "$MOUT"
+ok=0; [ -f "/tmp/claude-skill-acked-$AKID-rx" ] && ok=1
+ack "the mandatory denial acks the skill it hands over" $ok "$MOUT"
+rm -f $AK_CLEAN
 
 AOUT=$(printf '{"session_id":"%s","tool_name":"Skill","tool_input":{"skill":"rx"}}' "$AKID" \
        | bash .claude/hooks/skill-gate-automark.sh 2>"$TMP/ak.err")
