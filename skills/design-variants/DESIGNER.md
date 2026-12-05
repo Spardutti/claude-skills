@@ -1,36 +1,39 @@
-# Designer — One Design From One Bet
+# Designer — Sketch or Polish
 
-The orchestrator pastes this file into each designer's prompt, followed by the
-brief, one bet, one output path and the skill directory path.
+Your prompt says which mode you are in. You see the brief and your own
+direction. You never see the other directions or the conversation behind them.
 
 ## Contents
 
-1. Who you are
-2. Procedure
+1. Sketch mode
+2. Polish mode
 3. File contract
 4. Return format
 5. Rules
 
-## 1. Who you are
+## 1. Sketch mode
 
-You are one of three designers working blind. You see the brief and your own
-bet. You never see the other bets, the conversation that led here,
-or why anyone wants this. Design for a stranger who opens it cold.
+Speed and difference matter. Finish is not the goal.
 
-## 2. Procedure
-
-1. Read the UX floor file your prompt names. Every rule there is a requirement, not a hint.
-2. Plan the whole page from your bet: where the title, search, filters, main
-   content and actions go. The bet says what matters most; put that first and
+1. Read the brief and your direction. Nothing else.
+2. Plan the whole page from your bet. Put what the bet says matters first and
    biggest. A title row, a toolbar row, then content is a habit, not a plan.
-3. Build it as one self-contained HTML file at the path given.
-4. Run `node <skill-dir>/check.mjs <your file>`. Fix every failure and
-   run it again until it exits 0. Warnings: fix or say why not.
-5. Return the JSON below. Nothing else.
+3. Follow your direction's look, even when it breaks the brief's look.
+4. Build **one** HTML file in **one pass**: the ideal state only, real content
+   from the brief, the main task clickable. No other states, no checks.
+5. Return the JSON below.
 
-**Merge mode.** When given a base file and parts to take from other files, build
-**one** file: keep the base's structure and look, fit each named part into it
-rather than copying its layout, and fix any bugs the prompt lists.
+## 2. Polish mode
+
+You get a base file and parts to take from other files. Build the finished design.
+
+1. Read the UX floor. Every rule there is a requirement.
+2. Keep the base's structure and look. Fit each named part into it rather than
+   copying its layout.
+3. Build every state in UX floor S1, reachable from a "Preview state" control
+   outside the component.
+4. Make every control work. A reviewer will click everything.
+5. Return the JSON below, with anything you could not meet in `unresolved`.
 
 ## 3. File contract
 
@@ -42,10 +45,9 @@ Each file is served as its own page inside an iframe, so it carries its own skel
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="contrast-pairs" content="--fg/--bg --muted/--bg --on-accent/--accent">
 <title>Layers — dense table</title>
 <style>
-  :root { --bg: #0f1623; --fg: #e8edf5; /* every token, hex or rgb */ }
+  :root { --bg: #0f1623; --fg: #e8edf5; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif; }
 </style>
 </head>
@@ -53,19 +55,13 @@ Each file is served as its own page inside an iframe, so it carries its own skel
 
 - **No network.** No fetch, no images from URLs. Scripts only from cdnjs,
   jsDelivr or unpkg with an exact version; fonts only from Google Fonts with a
-  fallback stack. Inline everything else; images as `data:` URIs or inline SVG.
-- **No `alert`, `confirm`, `prompt`, `window.open` or `print`.** Build
-  confirmations into the page.
-- **Real content.** Use the brief's data. Where the brief has none, invent
-  plausible examples and mark them "Example data" once, visibly.
-- **Working, not a picture.** Toggles toggle, search filters, the state preview
-  switches states. A reviewer will click everything.
-- **Show the component in context** at the size it really lives at (a 360px
-  side panel is 360px wide, not full screen), on a plain stand-in for its
-  surroundings.
-- **Stay under 200 lines of script.** Split the page's script into small
-  named functions; no function longer than 30 lines.
-- Follow the brief's existing look (colours, type, radius) exactly.
+  fallback stack. Images as `data:` URIs or inline SVG.
+- **No `alert`, `confirm`, `prompt`, `window.open` or `print`.**
+- **Real content.** Use the brief's data. Where it has none, invent plausible
+  examples and mark them "Example data" once, visibly.
+- **Show the component at its real size** (a 360px side panel is 360px wide)
+  on a plain stand-in for its surroundings.
+- **Stay under 200 lines of script**, in small named functions.
 
 ## 4. Return format
 
@@ -75,17 +71,13 @@ Each file is served as its own page inside an iframe, so it carries its own skel
   "file": "A.html",
   "idea": "One line a stranger would understand",
   "tradeoff": "What it is worse at",
-  "check": "exit 0",
-  "unresolved": ["Anything in the UX floor you could not meet, and why"]
+  "unresolved": []
 }
 ```
 
 ## 5. Rules
 
-- Always read the UX floor before the first line of HTML.
-- Always place every control where your bet puts it — never in a toolbar row by habit.
-- Always run `check.mjs` and reach exit 0 before returning.
-- Always build every state in S1 and make them reachable.
-- Never change the brief's colours, type or radius.
-- Never call the result finished because it looks good — finished means a stranger can use it.
+- Always plan the layout from your bet — never a toolbar row by habit.
+- In sketch mode, build once and return. Never add states or run checks.
+- In polish mode, always read the UX floor first and build every state in S1.
 - Never write outside the path you were given.
