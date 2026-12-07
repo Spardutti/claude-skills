@@ -108,6 +108,7 @@ stub() { printf '#!/bin/sh\necho "%s" >> %s\n' "$2" "$LOG" > "bin/$1"; chmod +x 
 . "$HERE/selftest-edit-check.sh"         # the 200-line ratchet on each edited file
 . "$HERE/selftest-test-checks.sh"        # the test checklist and weak-assertion block
 . "$HERE/selftest-bash-check.sh"         # the same checks on files a shell command changed
+. "$HERE/selftest-lock-check.sh"         # the gate's settings and baselines are locked
 . "$HERE/selftest-lint-ratchet.sh"       # the ESLint ratchet on each edited file
 . "$HERE/selftest-lint-ratchet-baseline.sh"  # baselines never bank growth, and edge cases
 . "$HERE/selftest-lint-ratchet-oxlint.sh"  # the same ratchet run by oxlint, and switching linters
