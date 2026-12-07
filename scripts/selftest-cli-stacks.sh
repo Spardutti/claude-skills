@@ -64,3 +64,16 @@ while IFS= read -r line; do
     *) FAIL=$((FAIL+1)); printf '  FAIL %s\n' "${line#FAIL }" ;;
   esac
 done <<< "$OUT"
+
+echo "cli --list"
+CL="$TMP/cli_list"; rm -rf "$CL"; mkdir -p "$CL"
+OUT=$(cli_run "$CL" --list </dev/null)  # no stdin: a broken flag falls into the picker and must fail, not hang
+for id in react express fastapi django astro docker core; do
+  cli_case "--list names the $id stack" "  $id " "$OUT"
+done
+cli_case "--list shows what a stack installs" "tanstack-query" "$OUT"
+cli_case "--list shows what every project gets" "Always: " "$OUT"
+cli_case "--list shows the commands" "deliver" "$OUT"
+N=$((N+1))
+if [ -z "$(ls -A "$CL")" ]; then PASS=$((PASS+1)); printf '  ok   %s\n' "--list writes nothing"
+else FAIL=$((FAIL+1)); printf '  FAIL %s — found: %s\n' "--list writes nothing" "$(ls -A "$CL" | tr '\n' ' ')"; fi
