@@ -1,4 +1,4 @@
-import { checkbox, Separator } from "@inquirer/prompts";
+import { checkbox, select, Separator } from "@inquirer/prompts";
 import chalk from "chalk";
 
 const CATEGORY_ORDER = ["Frontend", "Backend", "Database", "Desktop", "Foundations", "General"];
@@ -101,6 +101,36 @@ export async function promptCommandSelection(commands, installed = []) {
   });
 
   return selected;
+}
+
+export async function promptStacks(stacks, preTicked, alwaysSkills) {
+  console.log(`  ${chalk.dim("Always included:")} ${alwaysSkills.map(humanName).join(", ")}, and the commands.\n`);
+  return checkbox({
+    message: "What are you building?",
+    choices: stacks.map((s) => ({
+      name: `${chalk.bold(s.name.padEnd(16))} ${chalk.dim(s.about)}`,
+      value: s,
+      short: s.name,
+      description: chalk.dim(s.skills.length > 0 ? s.skills.join(", ") : "nothing extra"),
+      checked: preTicked.includes(s),
+    })),
+    theme: { icon: { cursor: ">" }, style: { highlight: (text) => chalk.cyan(text) } },
+  });
+}
+
+export async function confirmSelection(skills, commands) {
+  console.log(`\n  ${chalk.bold("You're installing")}`);
+  for (const cat of CATEGORY_ORDER) {
+    const names = skills.filter((s) => s.category === cat).map(humanName);
+    if (names.length > 0) console.log(`  ${chalk.dim(cat.padEnd(12))} ${names.join(", ")}`);
+  }
+  const visible = commands.filter((c) => c.picker !== "hidden").map((c) => `/${c.name}`);
+  if (visible.length > 0) console.log(`  ${chalk.dim("Commands".padEnd(12))} ${visible.join(", ")}`);
+  console.log();
+  return select({
+    message: "Install this?",
+    choices: [{ name: "Install", value: true }, { name: "Change the list", value: false }],
+  });
 }
 
 // Checkbox of removable items — used for catalog orphans and untracked stale content.

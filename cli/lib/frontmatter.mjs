@@ -16,7 +16,7 @@
 export function parseFrontmatter(content, fallbackName) {
   const match = content.match(/^---\n([\s\S]*?)\n---/);
   if (!match) {
-    return { name: fallbackName, description: "", category: "General", requiresAgents: [], requiresCommands: [] };
+    return { name: fallbackName, description: "", category: "General", requiresAgents: [], requiresCommands: [], picker: "" };
   }
   const block = match[1];
 
@@ -34,6 +34,7 @@ export function parseFrontmatter(content, fallbackName) {
     category: pick("category") || "General",
     requiresAgents: parseAgentList(pick("requires-agents")),
     requiresCommands: parseAgentList(pick("requires-commands")),
+    picker: block.match(/^[ \t]+picker:[ \t]*["']?(hidden|optional)["']?[ \t]*$/m)?.[1] ?? "",
   };
 }
 

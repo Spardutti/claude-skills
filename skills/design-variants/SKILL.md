@@ -1,6 +1,6 @@
 ---
 name: design-variants
-category: Frontend
+category: Foundations
 description: "Use when asked to design, redesign or explore a UI, screen, panel or component and the user wants options — 'give me some designs', 'redesign this', 'what could this look like', /design-variants. Three blind designer agents each sketch one fast, clearly different design from the same brief; one artifact page shows them side by side; the user picks a base and the parts to steal, and one designer polishes that into a finished design with every state (empty, full, long names, loading, error)."
 ---
 

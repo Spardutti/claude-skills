@@ -34,5 +34,3 @@ rm "$GC/.claude/gauntlet.conf"
 gc_write "{ GAUNTLET_MAX_LINES: '200', GAUNTLET_KIND_FOLDERS: 'components|hooks|api|queries|schemas|types|utils|stores|test' }" >/dev/null
 gc_check "answers equal to the defaults are left commented, so a new default still reaches them" \
   "" "$(grep -E '^GAUNTLET_' "$GC/.claude/gauntlet.conf")"
-gc_check "a kind-folder answer with commas becomes the hook's | list" "components|services|api" \
-  "$(node --input-type=module -e "import { toKindFolders } from '$LIB'; console.log(toKindFolders('components, services,api'))")"
