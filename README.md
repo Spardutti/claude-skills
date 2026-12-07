@@ -37,7 +37,7 @@ npx @spardutti/claude-skills
 
 ```text
   Always included: Code Structure, Debugging, Design Variants, Research, Security Practices,
-  Testing Best Practices, and every command.
+  Testing Best Practices, and the commands.
 
 ? What are you building?
   ◉ React front end  a web UI in React
@@ -69,12 +69,12 @@ Then the CLI shows everything it will install. Pick **Install**, or **Change the
 `useEffect` and manual `useMemo`. Ask for TypeScript and it assumes 5.x. The code
 compiles, passes review, and is two years out of date. Skills fix that: tight,
 opinionated playbooks pinned to current practice for one tool each — React 19.2 and
-the Compiler, TypeScript 7.0, TanStack Query v5, Drizzle, FastAPI, SQL. They track
-the changelogs so you don't.
+the Compiler, TypeScript 7.0, TanStack Query v5, Drizzle, FastAPI, SQL. Each one
+names the versions it covers, and a release fails when one is a major version behind.
 
 **But guidance nobody checks is a suggestion.** An agent under deadline pressure
 skips the playbook, writes the test after the code, and reports a pass. So the same
-install adds the part that does not negotiate:
+install adds three checks:
 
 - A gate that blocks the first edit until your skills have been applied to the file
   being written — not just read.
@@ -84,40 +84,39 @@ install adds the part that does not negotiate:
   notices.** When none do, the PR does not open. The same gate runs one
   `/code-review` round for logic bugs and fixes what it finds.
 
-That last one is the difference. Your agent says the tests pass. This finds out.
+The last one is what a green test run alone does not tell you: whether the tests would catch a break.
 
 ## Skill Catalog
 
 **18 skills**, grouped the same way the installer presents them.
 
-> [!NOTE]
-> Skills marked **📦 Bundle** ship a concise always-loaded entry point plus reference files Claude reads only when a task needs them — comprehensive coverage at a low context cost.
+Skills marked **(bundle)** load a short entry point every time and reference files only when a task needs them.
 
 ### Frontend
 
 | Skill | What it covers |
 |-------|----------------|
-| `react` 📦 | React 19.2 — `use`, Actions, `ref` as prop, Rules of Hooks, React Compiler v1.0, component splitting, `useEffect` avoidance, performance, loading/empty states, Zustand, Tailwind v4 tokens; bundle covers forms (React Hook Form + Zod) and shadcn/ui (Base UI vs Radix, `cva`, `cn()`) |
-| `tanstack-query` 📦 | TanStack Query v5 — queries, mutations (pessimistic & optimistic), `useInfiniteQuery`/`useSuspenseQuery`, query-key factories, v4→v5 migration |
+| `react` (bundle) | React 19.2 — `use`, Actions, `ref` as prop, Rules of Hooks, React Compiler v1.0, component splitting, `useEffect` avoidance, performance, loading/empty states, Zustand, Tailwind v4 tokens; bundle covers forms (React Hook Form + Zod) and shadcn/ui (Base UI vs Radix, `cva`, `cn()`) |
+| `tanstack-query` (bundle) | TanStack Query v5 — queries, mutations (pessimistic & optimistic), `useInfiniteQuery`/`useSuspenseQuery`, query-key factories, v4→v5 migration |
 | `tanstack-router` | File-based routing, type-safe navigation, loaders & caching, search params, `beforeLoad` auth guards, pending UI that prevents frozen-feeling navigation |
-| `astro` 📦 | Astro 7 — static-by-default rendering and on-demand pages, islands and every `client:*` directive, server-only frontmatter and serializable props, content collections and live collections, Actions, `astro:env`, `astro:assets` images, and the Node adapter as a standalone server |
+| `astro` (bundle) | Astro 7 — static-by-default rendering and on-demand pages, islands and every `client:*` directive, server-only frontmatter and serializable props, content collections and live collections, Actions, `astro:env`, `astro:assets` images, and the Node adapter as a standalone server |
 | `web-seo` | Titles and descriptions, canonical URLs, hreflang with return links and `x-default`, sitemaps and robots.txt, structured data Google still shows, Core Web Vitals budgets (LCP, CLS, INP), the LCP hero image, and font loading |
 
 ### Backend
 
 | Skill | What it covers |
 |-------|----------------|
-| `fastapi` 📦 | FastAPI — async correctness, `Annotated` dependency injection, `lifespan`, response models, testing with dependency overrides; bundle covers Pydantic, Alembic, Celery, and list endpoints (pagination/filtering/search/sorting) |
-| `express` 📦 | Express 5 — automatic async error forwarding, the four-argument error handler, named wildcards, `req.query` as a getter, validation at the boundary, thin routes, the helmet/CORS/rate-limit baseline; bundle covers tRPC v11 and Better Auth on Express |
+| `fastapi` (bundle) | FastAPI — async correctness, `Annotated` dependency injection, `lifespan`, response models, testing with dependency overrides; bundle covers Pydantic, Alembic, Celery, and list endpoints (pagination/filtering/search/sorting) |
+| `express` (bundle) | Express 5 — automatic async error forwarding, the four-argument error handler, named wildcards, `req.query` as a getter, validation at the boundary, thin routes, the helmet/CORS/rate-limit baseline; bundle covers tRPC v11 and Better Auth on Express |
 | `drf-best-practices` | Django REST Framework — thin serializers, service layer, queryset optimization, object-level permissions |
-| `drizzle-orm` 📦 | Drizzle ORM — identity columns, timestamptz, indexed foreign keys, working relations, safe writes and transactions; bundle covers migrations and the 1.0 upgrade, row-level security, connections and test databases |
-| `docker-best-practices` 📦 | Multi-stage builds, layer caching, security hardening, Compose Watch, health checks; bundle covers production Compose (restarts, limits, secrets, migrations, backups) |
+| `drizzle-orm` (bundle) | Drizzle ORM — identity columns, timestamptz, indexed foreign keys, working relations, safe writes and transactions; bundle covers migrations and the 1.0 upgrade, row-level security, connections and test databases |
+| `docker-best-practices` (bundle) | Multi-stage builds, layer caching, security hardening, Compose Watch, health checks; bundle covers production Compose (restarts, limits, secrets, migrations, backups) |
 
 ### Database
 
 | Skill | What it covers |
 |-------|----------------|
-| `sql` 📦 | Schema design, data types, indexing & `EXPLAIN`, joins & subqueries, ORM patterns (N+1, transactions, locking), safe migrations |
+| `sql` (bundle) | Schema design, data types, indexing & `EXPLAIN`, joins & subqueries, ORM patterns (N+1, transactions, locking), safe migrations |
 
 ### Foundations
 
@@ -125,12 +124,12 @@ Cross-cutting craft — applies to any stack, any language.
 
 | Skill | What it covers |
 |-------|----------------|
-| `code-structure` 📦 | Single Responsibility (when to split) + Avoid Hasty Abstractions (when *not* to extract) — hard size limits, separation of concerns, the Rule of Three |
+| `code-structure` (bundle) | Single Responsibility (when to split) + Avoid Hasty Abstractions (when *not* to extract) — hard size limits, separation of concerns, the Rule of Three |
 | `debugging` | Root cause before patching — reproduce, trace the failure backward to its origin, one hypothesis at a time, the 3-attempts-then-question-the-design rule |
-| `design-variants` 📦 | Three blind designer agents sketch three fast, clearly different designs from one brief, side by side on one artifact page; you pick a base and the parts to steal, and one designer polishes it with every state (empty, full, long names, loading, error) to a shared UX floor |
+| `design-variants` (bundle) | Three blind designer agents sketch three fast, clearly different designs from one brief, side by side on one artifact page; you pick a base and the parts to steal, and one designer polishes it with every state (empty, full, long names, loading, error) to a shared UX floor |
 | `research` | Open the source, don't recall it — route to the tool that owns the answer, primary sources only, pin the version you're actually on, run the validator instead of guessing, and mark every claim VERIFIED / INFERRED / UNVERIFIED |
 | `typescript-best-practices` | TypeScript 7.x — type design, generics, type guards, `satisfies`, `using`, error handling, `tsconfig` |
-| `testing-best-practices` 📦 | Arrange-Act-Assert, assertions that fail when the code breaks — exact values, list ties and short pages, side effects, both sides of a limit — factory-based test data, isolation, mocking boundaries, a pyramid-balanced suite; bundle covers mutation testing — Stryker and mutmut setup, `ignoreStatic`, diff-scoped runs, the traps, and working score thresholds; and property tests — fast-check and Hypothesis with a fixed seed so mutation runs stay stable |
+| `testing-best-practices` (bundle) | Arrange-Act-Assert, assertions that fail when the code breaks — exact values, list ties and short pages, side effects, both sides of a limit — factory-based test data, isolation, mocking boundaries, a pyramid-balanced suite; bundle covers mutation testing — Stryker and mutmut setup, `ignoreStatic`, diff-scoped runs, the traps, and working score thresholds; and property tests — fast-check and Hypothesis with a fixed seed so mutation runs stay stable |
 | `security-practices` | OWASP Top 10 prevention, input validation, auth, SQL injection, XSS, CSRF, secure defaults |
 
 ## Commands
@@ -160,7 +159,7 @@ The CLI installs three kinds of artifact into your project's `.claude/` director
 - **Subagents** → `.claude/agents/` — declared by commands via `requires-agents`, installed for you.
   A command that needs another names it in `requires-commands`, and that one is installed too.
 
-It then offers to install the hooks. Two guard the **front**: nothing is written
+It then installs the hooks. Two guard the **front**: nothing is written
 until your skills have been evaluated *and* applied to the file being written.
 Two guard the **back**: a `Stop` hook runs your typecheck and tests on the changed
 files every turn, and a `PreToolUse` gate refuses to open or merge a PR without a
@@ -196,7 +195,7 @@ targeting rule went inside the skill without an entry, and into `Aim` with one, 
 
 Every install writes a manifest at `.claude/.claude-skills.json` recording what the CLI installed and the catalog version. On the next run it uses the manifest to:
 
-- **Pre-check what you already have** in the picker — re-running doubles as an update screen; toggle to add or remove.
+- **Keep what you have ticked** — re-running doubles as an update screen: your stacks come back ticked, and **Change the list** adds or removes single items.
 - **Detect stale items** — skills/commands renamed or removed from the catalog upstream are flagged, and the CLI offers to delete them.
 - **Never touch what it didn't install** — the manifest is the CLI's own record; hand-written skills are invisible to it and always safe.
 - **Gate your own skills** — list a hand-written skill under `"custom"` (`"custom": ["brand"]`) and the skill gate enforces its `gate-paths` like an installed one. The CLI keeps `"custom"` as written and never deletes those skills. Never add your own skill to `"skills"`: a sync deletes anything there that is not in the catalog.
