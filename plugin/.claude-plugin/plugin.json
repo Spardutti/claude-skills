@@ -1,0 +1,7 @@
+{
+  "name": "spardutti-skills",
+  "description": "Ask Claude to install or update the claude-skills stacks in a project",
+  "author": { "name": "Spardutti" },
+  "repository": "https://github.com/Spardutti/claude-skills",
+  "license": "MIT"
+}

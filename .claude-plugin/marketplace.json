@@ -1,0 +1,12 @@
+{
+  "name": "spardutti",
+  "owner": { "name": "Spardutti" },
+  "description": "Skills, commands and a ship gate for Claude Code, installed per project",
+  "plugins": [
+    {
+      "name": "spardutti-skills",
+      "source": "./plugin",
+      "description": "Ask Claude to install or update the claude-skills stacks in a project"
+    }
+  ]
+}
