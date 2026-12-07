@@ -212,6 +212,12 @@ npx @spardutti/claude-skills --sync
 npx @spardutti/claude-skills --sync-all
 ```
 
+`--list` prints each stack's id and what it installs. `--stacks=<ids>` picks stacks without the menu, adding to the ones already there, and `--yes` takes every default answer except the auto mode rule in your own settings:
+
+```bash
+npx @spardutti/claude-skills --stacks=fastapi,react --yes
+```
+
 `--local[=path]` reads the catalog from a working copy instead of GitHub, so an unreleased change can be installed and tried without publishing it first:
 
 ```bash

@@ -125,6 +125,7 @@ stub() { printf '#!/bin/sh\necho "%s" >> %s\n' "$2" "$LOG" > "bin/$1"; chmod +x 
 . "$HERE/selftest-cli.sh"                # the installer binary end to end
 . "$HERE/selftest-cli-requires.sh"       # commands that need another, and new catalog items
 . "$HERE/selftest-cli-stacks.sh"         # what each stack installs, and what a re-run keeps
+. "$HERE/selftest-cli-yes.sh"            # --stacks and --yes: an install with no questions
 . "$HERE/selftest-cli-rename.sh"         # /ship renamed to /deliver: old installs carry over
 . "$HERE/selftest-stryker.sh"            # scaffolding Stryker into a project
 . "$HERE/selftest-standalone.sh"         # no test file runs on its own, in a real repo
