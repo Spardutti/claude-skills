@@ -4,6 +4,7 @@
 // phase of their own, they run only when something was installed, and neither
 // decides what gets installed.
 import { confirm } from "@inquirer/prompts";
+import { YES, confirmOrDefault } from "./answers.mjs";
 import chalk from "chalk";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -51,7 +52,7 @@ export async function runPostInstall({ CWD, selectedSkills, selectedCommands }) 
       console.log(chalk.dim("  Auto mode's classifier denies the gate's acknowledgement files, and"));
       console.log(chalk.dim("  clearing that needs a rule in your own ~/.claude/settings.json. Claude"));
       console.log(chalk.dim("  cannot add it — editing permission settings is denied to agents too."));
-      const addRule = await confirm({
+      const addRule = !YES && await confirm({
         message:
           autoModeStatus === "stale"
             ? "Update the auto mode allow rule in ~/.claude/settings.json? (Recommended)"
@@ -65,6 +66,8 @@ export async function runPostInstall({ CWD, selectedSkills, selectedCommands }) 
         } catch (err) {
           console.log(`  ${chalk.yellow("!")} ${chalk.dim(err.message)}`);
         }
+      } else if (YES) {
+        console.log(`  ${chalk.yellow("!")} ${chalk.dim("--yes skipped the auto mode rule. Run the installer once without --yes to add it.")}`);
       } else {
         console.log(`  ${chalk.dim("Skipped. In auto mode the gate will block until you add it via /permissions.")}`);
       }
@@ -114,7 +117,7 @@ export async function runPostInstall({ CWD, selectedSkills, selectedCommands }) 
       const stryker = needs.filter((n) => n.tool === "Stryker");
       if (stryker.length > 0) {
         console.log();
-        const doScaffold = await confirm({
+        const doScaffold = await confirmOrDefault({
           message: `Write Stryker's config and the class-name ignorer for ${stryker.length} project(s)?`,
           default: true,
         });

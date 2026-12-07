@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import { confirm } from "@inquirer/prompts";
 import chalk from "chalk";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -10,11 +9,12 @@ import { fetchSkills, fetchCommands, fetchAgents } from "../lib/github.mjs";
 import {
   promptSkillSelection, promptCommandSelection, promptRemoval, promptStacks, confirmSelection,
 } from "../lib/prompt.mjs";
-import { STACKS, installedStacks, isAlwaysSkill, defaultSelection } from "../lib/stacks.mjs";
+import { STACKS, installedStacks, isAlwaysSkill, defaultSelection, describeStacks } from "../lib/stacks.mjs";
 import { installSkills, installCommands, installRequiredAgents, withRequiredCommands } from "../lib/install.mjs";
 import { makeLocalSource } from "../lib/local.mjs";
 import { runPostInstall } from "../lib/post-install.mjs";
 import { runSync, runSyncAll } from "../lib/sync.mjs";
+import { YES, confirmOrDefault, stacksFromArgs } from "../lib/answers.mjs";
 import {
   readManifest, writeManifest, computeOrphans, computeRemovals, scanInstalled, removeArtifacts,
   catalogIds, MANIFEST_FILE,
@@ -25,6 +25,7 @@ const pkg = JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf-
 const CWD = process.cwd();
 
 async function main() {
+  const argStacks = stacksFromArgs(process.argv);
   const isSync = process.argv.includes("--sync");
   // --sync-all[=dir] syncs every project under dir (default: home) from one catalog fetch.
   const syncAllArg = process.argv.find((a) => a === "--sync-all" || a.startsWith("--sync-all="));
@@ -48,6 +49,7 @@ async function main() {
     fetchers.fetchSkills(), fetchers.fetchCommands(), fetchers.fetchAgents(),
   ]);
   const catalog = { skills, commands, agents };
+  if (process.argv.includes("--list")) return console.log(describeStacks(catalog) + "\n");
   if (syncAllRoot) return runSyncAll(syncAllRoot, catalog, pkg.version);
   if (isSync) return runSync(CWD, catalog, pkg.version);
   const manifest = await readManifest(CWD);
@@ -58,7 +60,7 @@ async function main() {
   if (orphanNames.length > 0) {
     console.log(`  ${chalk.yellow("!")} ${orphanNames.length} installed item(s) are no longer in the catalog (renamed or removed):`);
     for (const n of orphanNames) console.log(`    ${chalk.dim("-")} ${n}`);
-    if (await confirm({ message: "Delete these stale items?", default: true })) {
+    if (await confirmOrDefault({ message: "Delete these stale items?", default: true })) {
       await removeArtifacts(CWD, orphans);
       console.log(`  ${chalk.green("✔")} Removed ${orphanNames.length} stale item(s).`);
     }
@@ -74,7 +76,7 @@ async function main() {
     const strayC = disk.commands.filter((f) => !catCommands.has(f));
     if (strayS.length + strayC.length > 0) {
       console.log(`  ${chalk.yellow("!")} Untracked items in .claude/ that aren't in the catalog — possibly stale, possibly your own:`);
-      const toRemove = await promptRemoval(
+      const toRemove = YES ? [] : await promptRemoval(
         [...strayS, ...strayC],
         "Select any to delete (leave unchecked to keep):",
         false,
@@ -91,9 +93,11 @@ async function main() {
   }
 
   const always = defaultSelection(catalog, manifest, []).skills.filter(isAlwaysSkill);
-  const picked = await promptStacks(STACKS, installedStacks(manifest), always);
+  const picked = argStacks
+    ? [...new Set([...installedStacks(manifest), ...argStacks])]
+    : await promptStacks(STACKS, installedStacks(manifest), always);
   let { skills: selectedSkills, commands: selectedCommands } = defaultSelection(catalog, manifest, picked);
-  if (!(await confirmSelection(selectedSkills, selectedCommands))) {
+  if (!YES && !(await confirmSelection(selectedSkills, selectedCommands))) {
     selectedSkills = await promptSkillSelection(skills, selectedSkills.map((s) => s.dirName));
     console.log();
     const keptHidden = selectedCommands.filter((c) => c.picker === "hidden");
