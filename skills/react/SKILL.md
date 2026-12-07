@@ -1,7 +1,7 @@
 ---
 name: react
 category: Frontend
-description: "MUST USE when writing or editing React components, hooks, state management, effects, performance, loading/empty states, Zustand stores, or styling. Covers React 19.2 (use, Actions, useActionState, useOptimistic, useFormStatus, ref as prop, Context provider, Activity), the Rules of Hooks, React Compiler v1.0 memoization, component splitting and custom hooks, composition over boolean props, useEffect avoidance, re-render performance, list keys, loading skeletons and empty states, Zustand client-state stores, and Tailwind v4 design tokens."
+description: "MUST USE when writing or editing React components, hooks, state management, effects, performance, loading/empty states, Zustand stores, or styling. Covers React 19.2 (use, Actions, useActionState, useOptimistic, useFormStatus, ref as prop, Context provider, Activity), the Rules of Hooks, React Compiler v1.0 memoization, component splitting and custom hooks, composition over boolean props, useEffect avoidance, re-render performance, list keys, loading skeletons and empty states, Zustand client-state stores, and Tailwind v4 design tokens, and the UI-smell audit (leaked or hype copy, fake badges, decoration)."
 tracks: react@19.2, react-hook-form@7.87, @hookform/resolvers@7.0
 metadata:
   gate-paths: "**/*.tsx, **/*.jsx"
@@ -24,6 +24,7 @@ Modern React component, state, effect, and styling patterns. Baseline is React 1
 | Styling — colors, spacing, design tokens, no arbitrary values | TAILWIND-TOKENS.md |
 | Forms — React Hook Form, Zod, field errors, submission state | FORMS.md |
 | shadcn components — Base UI vs Radix, cva variants, `cn()`, where files go | SHADCN.md |
+| Finishing a screen — copy, badges, decoration that looks machine-made | UI-SMELLS.md |
 
 ## Critical Gotchas (Always-Inline)
 
@@ -326,6 +327,7 @@ A test sits next to the file it tests and carries its name; in a project that al
 13. **Always** handle the loading / error / empty trio in data-driven components — see LOADING-STATES.md.
 14. **Always** put a feature file in its kind folder (`components/ hooks/ api/ queries/ schemas/ types/ utils/`, or the project's `GAUNTLET_KIND_FOLDERS`); never at the feature root, never in a top-level `src/components/`.
 15. **Prefer** native browser features (dialog, popover, anchor positioning, view transitions) over JS libraries; check the `modern-web-guidance` skill if installed (`npx modern-web-guidance@latest install`).
+16. **Always** run the UI-SMELLS.md audit before calling a new or redesigned screen done.
 
 ## Reference Files
 
@@ -339,3 +341,4 @@ For deeper guidance, load the file matching what you're working on:
 - **FORMS.md** — read when building or reviewing a form. Covers React Hook Form with `zodResolver` and shadcn's `<Form>`, why a transforming schema needs `useForm<z.input<S>, unknown, z.output<S>>` instead of `z.infer`, `defaultValues` and the controlled/uncontrolled flip, reading `formState` instead of hand-rolled flags, putting server rejections on the field with `setError`, the Zod 3 → 4 differences, and the narrow case where `useActionState` is the better call.
 - **SHADCN.md** — read before writing any UI in a repo that has a `components/ui/` directory, including the first screen of a new app, and when adding or editing a shadcn component. The question is "does this repo already have a design system I must use?", not "am I editing a shadcn file?". Covers Base UI as the default since July 2026 and how to tell which primitive a file uses, migrating one component at a time, why you edit `components/ui/*` instead of wrapping it, `cva` variants with `VariantProps` rather than boolean props, `cn()` and why `tailwind-merge` matters for overrides, `data-slot` for reaching into a child, the `Field` family for form layout, and what belongs in `components/ui/` versus `components/`.
 - **TAILWIND-TOKENS.md** — read before writing any `className`, including the first one in a new app — picking colors, spacing, radius, or typography. The question is "what tokens does this repo already define?", not "am I restyling something?". Covers Tailwind v4 CSS-first `@theme` config and namespaces, semantic color tokens (never raw `red-500`), `@theme inline`, the `--color-*: initial` namespace reset for hard palette lockdown, the semantic spacing scale, the ban on arbitrary values (`p-[13px]`, `text-[#3a3a3a]`) and the narrow exceptions, plus ESLint enforcement tooling.
+- **UI-SMELLS.md** — read before calling a new or redesigned screen done. Covers copy that leaks the prompt, stack or schema, hype copy, fake status badges, eyebrow labels, cards inside cards, emoji as icons, the two default palettes (indigo gradients; cream and serif), and a seven-question audit.

@@ -78,7 +78,7 @@ Look: today's look.
 - Two directions that would lead to the same page are one. Rewrite one.
 - Never say where a control goes. The designer decides the layout.
 - Ban, unless today's look uses them: purple-to-blue gradients, Inter as the
-  only face, emoji markers, everything centred.
+  only face, emoji markers, everything centred, cream paper with a serif.
 
 ## 4. Step 3 — Sketch
 

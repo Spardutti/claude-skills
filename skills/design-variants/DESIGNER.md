@@ -62,6 +62,13 @@ Each file is served as its own page inside an iframe, so it carries its own skel
 - **Show the component at its real size** (a 360px side panel is 360px wide)
   on a plain stand-in for its surroundings.
 - **Stay under 200 lines of script**, in small named functions.
+- **No machine-made tells**, in either mode:
+  - Copy names the user's task. Never the stack, the brief's wording or a field name.
+  - No hype verbs (elevate, unleash, supercharge) and no hint that repeats its button.
+  - A badge only for a state that is not the normal one; nothing pulses while idle.
+  - No mono caps label above a heading, no card inside a card, no emoji as icons.
+  - No glow, blur or gradient a flat colour could replace. Cream paper with a
+    serif is a default too, unless your direction asks for it.
 
 ## 4. Return format
 
