@@ -2,6 +2,8 @@
 name: skill-report
 description: "Show how often each installed skill was flagged by /deliver's skills audit in this repo — which rules keep breaking and should become a script check, and which skills never catch anything and may be dead weight"
 category: Workflow
+metadata:
+  picker: optional
 allowed-tools: Bash(node .claude/hooks/skill-report.mjs*), Bash(node .claude/hooks/ship-log.mjs gaps*)
 ---
 

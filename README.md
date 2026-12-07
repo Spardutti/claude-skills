@@ -36,27 +36,32 @@ npx @spardutti/claude-skills
 ```
 
 ```text
-  Claude Skills Installer v2.58.0
+  Always included: Code Structure, Debugging, Design Variants, Research, Security Practices,
+  Testing Best Practices, and every command.
 
-  ── Frontend ──────────────────────────────
-  ◉ react              ◯ tanstack-query
-  ◯ tanstack-router
-  ── Backend ───────────────────────────────
-  ◉ fastapi            ◯ docker-best-practices
-  ◯ drf-best-practices ◯ drizzle-orm
-  ── Database ──────────────────────────────
-  ◉ sql
-
-  ↑↓ move · space select · enter confirm
+? What are you building?
+  ◉ React front end  a web UI in React
+  ◯ Express API      a Node back end on Express
+  ◉ FastAPI          a Python API on FastAPI
+  ◯ Django           a Python back end on Django REST
+  ◯ Astro site       a content site in Astro
+  ◯ Docker           the app runs in containers
+  ◯ Core only        no framework: scripts, CLIs, tooling
 ```
 
-The CLI will:
+Pick what you are building, not which skills:
 
-1. Fetch the latest skills, commands, and agents from GitHub
-2. Let you pick skills to install → `.claude/skills/`
-3. Let you pick commands to install → `.claude/commands/`
-4. Auto-install any subagents the selected commands declare → `.claude/agents/`
-5. Optionally set up the **hooks** — skill evaluation before edits, verification after (recommended)
+| Stack | Brings |
+|-------|--------|
+| React front end | `react`, `tanstack-query`, `tanstack-router`, `typescript-best-practices` |
+| Express API | `express`, `drizzle-orm`, `sql`, `typescript-best-practices` |
+| FastAPI | `fastapi`, `sql` |
+| Django | `drf-best-practices`, `sql` |
+| Astro site | `astro`, `web-seo`, `typescript-best-practices` |
+| Docker | `docker-best-practices` |
+| Core only | nothing extra — the always-included skills and commands |
+
+Then the CLI shows everything it will install. Pick **Install**, or **Change the list** to tick and untick single skills and commands. It also installs the subagents the commands need and the **hooks**, and writes `.claude/gauntlet.conf` with the defaults (200 lines per file). Change them there, or once for every project in `~/.claude/gauntlet.conf`. Run it again in the same project to add a stack: what you have stays ticked.
 
 ## Why This Exists
 
@@ -83,7 +88,7 @@ That last one is the difference. Your agent says the tests pass. This finds out.
 
 ## Skill Catalog
 
-**17 skills**, grouped the same way the installer presents them.
+**18 skills**, grouped the same way the installer presents them.
 
 > [!NOTE]
 > Skills marked **📦 Bundle** ship a concise always-loaded entry point plus reference files Claude reads only when a task needs them — comprehensive coverage at a low context cost.
@@ -95,7 +100,8 @@ That last one is the difference. Your agent says the tests pass. This finds out.
 | `react` 📦 | React 19.2 — `use`, Actions, `ref` as prop, Rules of Hooks, React Compiler v1.0, component splitting, `useEffect` avoidance, performance, loading/empty states, Zustand, Tailwind v4 tokens; bundle covers forms (React Hook Form + Zod) and shadcn/ui (Base UI vs Radix, `cva`, `cn()`) |
 | `tanstack-query` 📦 | TanStack Query v5 — queries, mutations (pessimistic & optimistic), `useInfiniteQuery`/`useSuspenseQuery`, query-key factories, v4→v5 migration |
 | `tanstack-router` | File-based routing, type-safe navigation, loaders & caching, search params, `beforeLoad` auth guards, pending UI that prevents frozen-feeling navigation |
-| `design-variants` 📦 | Three blind designer agents sketch three fast, clearly different designs from one brief, side by side on one artifact page; you pick a base and the parts to steal, and one designer polishes it with every state (empty, full, long names, loading, error) to a shared UX floor |
+| `astro` 📦 | Astro 7 — static-by-default rendering and on-demand pages, islands and every `client:*` directive, server-only frontmatter and serializable props, content collections and live collections, Actions, `astro:env`, `astro:assets` images, and the Node adapter as a standalone server |
+| `web-seo` | Titles and descriptions, canonical URLs, hreflang with return links and `x-default`, sitemaps and robots.txt, structured data Google still shows, Core Web Vitals budgets (LCP, CLS, INP), the LCP hero image, and font loading |
 
 ### Backend
 
@@ -121,7 +127,7 @@ Cross-cutting craft — applies to any stack, any language.
 |-------|----------------|
 | `code-structure` 📦 | Single Responsibility (when to split) + Avoid Hasty Abstractions (when *not* to extract) — hard size limits, separation of concerns, the Rule of Three |
 | `debugging` | Root cause before patching — reproduce, trace the failure backward to its origin, one hypothesis at a time, the 3-attempts-then-question-the-design rule |
-| `git-merge-conflicts` | Resolve a merge/rebase conflict by intent, not by side — `zdiff3` to see the merge base, the inverted meaning of `ours`/`theirs` during a rebase, the semantic and tree conflicts git never marks, lockfiles and migrations you regenerate instead of merging |
+| `design-variants` 📦 | Three blind designer agents sketch three fast, clearly different designs from one brief, side by side on one artifact page; you pick a base and the parts to steal, and one designer polishes it with every state (empty, full, long names, loading, error) to a shared UX floor |
 | `research` | Open the source, don't recall it — route to the tool that owns the answer, primary sources only, pin the version you're actually on, run the validator instead of guessing, and mark every claim VERIFIED / INFERRED / UNVERIFIED |
 | `typescript-best-practices` | TypeScript 7.x — type design, generics, type guards, `satisfies`, `using`, error handling, `tsconfig` |
 | `testing-best-practices` 📦 | Arrange-Act-Assert, assertions that fail when the code breaks — exact values, list ties and short pages, side effects, both sides of a limit — factory-based test data, isolation, mocking boundaries, a pyramid-balanced suite; bundle covers mutation testing — Stryker and mutmut setup, `ignoreStatic`, diff-scoped runs, the traps, and working score thresholds; and property tests — fast-check and Hypothesis with a fixed seed so mutation runs stay stable |
@@ -138,12 +144,12 @@ Portable slash commands installed to `.claude/commands/`. Some orchestrate paral
 | `/plan-feature` | Integration-first feature planning, then building — one agent scans the repo for reusable code, patterns and touch points, grounded clarifying questions follow, the plan is written as type-checked stubs at the real paths, and on your go it fills them in. It reads every `*.registry.yaml` first and must mark each one reuse or skip |
 | `/registry` | Record the project's reusable systems — aiming methods, a state machine, an effect pipeline — as a small `<name>.registry.yaml` next to their code, so `/plan-feature` extends them instead of rebuilding them. You name the system, it drafts the entry for your yes. `/registry eval` lists existing code that does an entry's job outside its folder, and `/registry update` redrafts every entry against today's code |
 | `/optimize` | Make one measured job faster without changing what it proves — when the job runs tests, first runs `/test-review speed` and stops on any break the skill already names; then fixes a benchmark and a result that must not move (you confirm it before the first run), sends 4 read-only subagents to find suspects, then changes one thing per round with a prediction written first, keeping only what beats the noise and killing a round that runs past twice the baseline. Profiles after every wrong prediction, reruns before judging a result that flipped, and ends by writing the cause as a skill rule for you |
-| `/test-review` | Check how the tests are set up against the installed `testing-best-practices` rules — every break with a file, a line and the fix, slow-test breaks first. Reads only: runs no test and changes nothing. `/test-review speed` checks only the slow-test rules. Run it before `/optimize` |
+| `/test-review` | Check how the tests are set up against the installed `testing-best-practices` rules — every break with a file, a line and the fix, slow-test breaks first. Reads only: runs no test and changes nothing. `/test-review speed` checks only the slow-test rules. Not in the picker: it comes with `/optimize`, which runs it first |
 | `/handoff` | Write a handoff doc so a fresh session picks the work up — captures what auto-compaction loses: decisions made and rejected, dead ends already ruled out, why the tree is dirty, and the one next step |
 | `/dream` | Clean up the project's auto memory — checks each note against the session transcripts and the repo, finds corrections no note covers yet, proposes adds, deletes, fixes and merges with a quoted proof for each, and changes nothing until you approve. Backs up the memory folder first |
 | `/lockdown` | Per-repo supply-chain hardening — detects the package managers, Dockerfiles, and CI in use, then guides you through and applies install-time, deploy, and pipeline hardening for npm/pnpm, pip/uv, Docker, and GitHub Actions |
 | `/add-rule` | Turn a mistake Claude keeps making into a check on every edit — a text rule with a bad and a good example from real code when a pattern can catch it, or a lesson shown only on the files it names when it needs judgment. Old hits go into a baseline and come back as "fix it if you can" notes; nothing is added to CLAUDE.md |
-| `/skill-report` | Which installed skills earn their place in this repo — every `/deliver` skills audit is logged by a hook, and this tallies it: how often each skill applied, how often it caught a violation, and the rule it catches most. Names rules that break often enough to become a script check, and skills that never flag and may be dead weight. Also ranks the rules the edit hook blocks most, by how many branches they hit — a rule Claude keeps writing wrong first is one its skill should state earlier |
+| `/skill-report` (off by default) | Which installed skills earn their place in this repo — every `/deliver` skills audit is logged by a hook, and this tallies it: how often each skill applied, how often it caught a violation, and the rule it catches most. Names rules that break often enough to become a script check, and skills that never flag and may be dead weight. Also ranks the rules the edit hook blocks most, by how many branches they hit — a rule Claude keeps writing wrong first is one its skill should state earlier |
 
 ## How It Works
 

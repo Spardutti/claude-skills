@@ -2,7 +2,6 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { input } from "@inquirer/prompts";
 
 // The third column is an example, for settings the hook leaves unset by default.
 const SETTINGS = [
@@ -47,25 +46,4 @@ export async function writeGauntletConf(targetDir, defaults, chosen) {
   await mkdir(dirname(confPath), { recursive: true });
   await writeFile(confPath, buildConf(defaults, chosen), { mode: 0o644 });
   return confPath;
-}
-
-export const toKindFolders = (answer) => answer.split(/[\s,|]+/).filter(Boolean).join("|");
-
-export async function askGauntletConf(defaults, needsTest) {
-  const chosen = {};
-  chosen.GAUNTLET_MAX_LINES = (await input({
-    message: "Max lines per file (0 = off):",
-    default: defaults.GAUNTLET_MAX_LINES,
-    validate: (v) => /^\d+$/.test(v.trim()) || "A whole number, 0 or more",
-  })).trim();
-  chosen.GAUNTLET_KIND_FOLDERS = toKindFolders(await input({
-    message: "Folders a feature may hold (comma-separated):",
-    default: defaults.GAUNTLET_KIND_FOLDERS.split("|").join(", "),
-    validate: (v) => /^[\w.-]+([\s,|]+[\w.-]+)*$/.test(v.trim()) || "Folder names split by commas",
-  }));
-  if (needsTest) {
-    const cmd = (await input({ message: "Test command (empty to skip):" })).trim();
-    if (cmd) Object.assign(chosen, { GAUNTLET_TEST: cmd, GAUNTLET_TYPECHECK: "" });
-  }
-  return chosen;
 }
