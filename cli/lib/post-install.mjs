@@ -8,83 +8,80 @@ import chalk from "chalk";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { setupHook, detectStack } from "./setup-hook.mjs";
-import { askGauntletConf, readDefaults, writeGauntletConf } from "./gauntlet-conf.mjs";
+import { readDefaults, writeGauntletConf } from "./gauntlet-conf.mjs";
 import { autoModeRuleStatus, writeAutoModeRule } from "./auto-mode.mjs";
 import { reportToolNeeds } from "./tool-needs.mjs";
 import { scaffoldStryker } from "./scaffold-stryker.mjs";
 import { setupClaudeMd } from "./setup-claude-md.mjs";
 
-async function offerGauntletConf(CWD, needsTest) {
+async function writeDefaultConf(CWD) {
   if (existsSync(join(CWD, ".claude", "gauntlet.conf"))) {
     console.log(`  ${chalk.dim("Kept yours: .claude/gauntlet.conf")}`);
     return;
   }
-  console.log();
   const defaults = readDefaults(join(CWD, ".claude", "hooks"));
-  const written = await writeGauntletConf(CWD, defaults, await askGauntletConf(defaults, needsTest));
-  console.log(`  Config written: ${written.replace(CWD + "/", "")} ${chalk.dim("— every other setting is listed there")}`);
+  const written = await writeGauntletConf(CWD, defaults, {});
+  const folders = defaults.GAUNTLET_KIND_FOLDERS.split("|").join(", ");
+  console.log(`\n  Max ${defaults.GAUNTLET_MAX_LINES} lines per file; feature folders: ${folders}.`);
+  console.log(`  ${chalk.dim(`Change them in ${written.replace(CWD + "/", "")}, or in ~/.claude/gauntlet.conf for every project.`)}`);
 }
 
 export async function runPostInstall({ CWD, selectedSkills, selectedCommands }) {
   // --- Hook setup ---
-  // Offered whenever anything was installed: the skill gates need skills, but the
-  // gauntlet guards any repo with a test runner, commands-only installs included.
-  if (selectedSkills.length > 0 || selectedCommands.length > 0) {
+  // The gauntlet guards any repo with a test runner, commands-only installs included.
+  // A project installed before without hooks declined them, as --sync also assumes.
+  const declined = existsSync(join(CWD, ".claude", ".claude-skills.json"))
+    && !existsSync(join(CWD, ".claude", "hooks", "skill-gate.sh"));
+  if (!declined && (selectedSkills.length > 0 || selectedCommands.length > 0)) {
     console.log();
-    const shouldSetup = await confirm({
-      message: "Set up hooks — skill evaluation before edits, verification after? (Recommended)",
-      default: true,
-    });
-    if (shouldSetup) {
+    await setupHook();
+    await setupClaudeMd();
+
+    // In auto mode the classifier denies the gate's ack, and it only reads
+    // autoMode.allow from the user's own ~/.claude/settings.json. Without this
+    // the gate cannot be satisfied at all, and the session cannot fix it
+    // either — an agent editing permission settings is denied by the same
+    // classifier. The installer is the only thing here running as the user.
+    const autoModeStatus = await autoModeRuleStatus();
+    if (autoModeStatus === "unreadable") {
       console.log();
-      await setupHook();
-      await setupClaudeMd();
-
-      // In auto mode the classifier denies the gate's ack, and it only reads
-      // autoMode.allow from the user's own ~/.claude/settings.json. Without this
-      // the gate cannot be satisfied at all, and the session cannot fix it
-      // either — an agent editing permission settings is denied by the same
-      // classifier. The installer is the only thing here running as the user.
-      const autoModeStatus = await autoModeRuleStatus();
-      if (autoModeStatus === "unreadable") {
-        console.log();
-        console.log(`  ${chalk.yellow("!")} ${chalk.dim("~/.claude/settings.json is not valid JSON — skipping the auto mode rule.")}`);
-      } else if (autoModeStatus !== "current") {
-        console.log();
-        console.log(chalk.dim("  Auto mode's classifier denies the gate's acknowledgement files, and"));
-        console.log(chalk.dim("  clearing that needs a rule in your own ~/.claude/settings.json. Claude"));
-        console.log(chalk.dim("  cannot add it — editing permission settings is denied to agents too."));
-        const addRule = await confirm({
-          message:
-            autoModeStatus === "stale"
-              ? "Update the auto mode allow rule in ~/.claude/settings.json? (Recommended)"
-              : "Add an auto mode allow rule to ~/.claude/settings.json? (Recommended)",
-          default: true,
-        });
-        if (addRule) {
-          try {
-            const written = await writeAutoModeRule();
-            console.log(`  Settings updated: ${written}`);
-          } catch (err) {
-            console.log(`  ${chalk.yellow("!")} ${chalk.dim(err.message)}`);
-          }
-        } else {
-          console.log(`  ${chalk.dim("Skipped. In auto mode the gate will block until you add it via /permissions.")}`);
-        }
-      }
-
-      // Report what the gauntlet will actually run, so a silent no-op is visible.
-      // This asks the installed hook itself — never a second copy of its logic.
-      const gates = await detectStack(CWD);
-      if (gates) {
-        for (const gate of gates.split(";").map((g) => g.trim()).filter(Boolean)) {
-          console.log(`  ${chalk.dim(`Gauntlet gate: ${gate}`)}`);
+      console.log(`  ${chalk.yellow("!")} ${chalk.dim("~/.claude/settings.json is not valid JSON — skipping the auto mode rule.")}`);
+    } else if (autoModeStatus !== "current") {
+      console.log();
+      console.log(chalk.dim("  Auto mode's classifier denies the gate's acknowledgement files, and"));
+      console.log(chalk.dim("  clearing that needs a rule in your own ~/.claude/settings.json. Claude"));
+      console.log(chalk.dim("  cannot add it — editing permission settings is denied to agents too."));
+      const addRule = await confirm({
+        message:
+          autoModeStatus === "stale"
+            ? "Update the auto mode allow rule in ~/.claude/settings.json? (Recommended)"
+            : "Add an auto mode allow rule to ~/.claude/settings.json? (Recommended)",
+        default: true,
+      });
+      if (addRule) {
+        try {
+          const written = await writeAutoModeRule();
+          console.log(`  Settings updated: ${written}`);
+        } catch (err) {
+          console.log(`  ${chalk.yellow("!")} ${chalk.dim(err.message)}`);
         }
       } else {
-        console.log(`  ${chalk.yellow("!")} ${chalk.dim("Gauntlet found no test runner here — it will stay asleep.")}`);
+        console.log(`  ${chalk.dim("Skipped. In auto mode the gate will block until you add it via /permissions.")}`);
       }
-      await offerGauntletConf(CWD, !gates);
     }
+
+    // Report what the gauntlet will actually run, so a silent no-op is visible.
+    // This asks the installed hook itself — never a second copy of its logic.
+    const gates = await detectStack(CWD);
+    if (gates) {
+      for (const gate of gates.split(";").map((g) => g.trim()).filter(Boolean)) {
+        console.log(`  ${chalk.dim(`Gauntlet gate: ${gate}`)}`);
+      }
+    } else {
+      console.log(`  ${chalk.yellow("!")} ${chalk.dim("Gauntlet found no test runner here — it will stay asleep.")}`);
+      console.log(`  ${chalk.dim("Set GAUNTLET_TEST in .claude/gauntlet.conf once the project has tests.")}`);
+    }
+    await writeDefaultConf(CWD);
   }
 
   // --- What the installed commands need that this project does not have ---

@@ -2,6 +2,8 @@
 name: test-review
 description: "Check how this project's tests are set up against the installed testing-best-practices rules — every break with a file, a line and the fix, slow-test breaks first. Reads only; runs nothing and changes nothing"
 category: Workflow
+metadata:
+  picker: hidden
 allowed-tools: Read, Grep, Glob, Bash(ls*), Bash(cat*), Bash(grep*), Bash(wc*), Bash(sed -n*), Bash(awk*), Bash(git ls-files*), Bash(git -C * ls-files*)
 argument-hint: "[speed] optional — check only the slow-test rules in FAST-TESTS.md"
 ---

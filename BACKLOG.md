@@ -241,3 +241,7 @@ TypeScript plugins that can hook tool calls, add slash commands, and draw button
 - **Buttons or mod commands for `/deliver`:** dropped. Typing the command is just as fast, and
   a mod command cannot think, so it can only show script output, not replace a command.
 - **Revisit** only with a new idea that needs something a hook cannot do.
+
+**Skills vs a docs MCP — pass pending (2026-12-07).** Keep the skills as they are for now.
+Later, do one pass: move plain API facts out of the skills and leave them to Context7, keep
+the rules, traps and BAD/GOOD pairs the gate enforces. Less to keep fresh per release.

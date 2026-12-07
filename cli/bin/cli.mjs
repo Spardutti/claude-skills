@@ -7,7 +7,10 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fetchSkills, fetchCommands, fetchAgents } from "../lib/github.mjs";
-import { promptSkillSelection, promptCommandSelection, promptRemoval } from "../lib/prompt.mjs";
+import {
+  promptSkillSelection, promptCommandSelection, promptRemoval, promptStacks, confirmSelection,
+} from "../lib/prompt.mjs";
+import { STACKS, installedStacks, isAlwaysSkill, defaultSelection } from "../lib/stacks.mjs";
 import { installSkills, installCommands, installRequiredAgents, withRequiredCommands } from "../lib/install.mjs";
 import { makeLocalSource } from "../lib/local.mjs";
 import { runPostInstall } from "../lib/post-install.mjs";
@@ -87,32 +90,31 @@ async function main() {
     }
   }
 
-  // --- Skills ---
-  let selectedSkills = [];
-  if (skills.length === 0) {
-    console.log("  No skills found.");
-  } else {
-    selectedSkills = await promptSkillSelection(skills, manifest?.skills ?? []);
-    if (selectedSkills.length > 0) {
-      console.log();
-      await installSkills(selectedSkills);
-    }
+  const always = defaultSelection(catalog, manifest, []).skills.filter(isAlwaysSkill);
+  const picked = await promptStacks(STACKS, installedStacks(manifest), always);
+  let { skills: selectedSkills, commands: selectedCommands } = defaultSelection(catalog, manifest, picked);
+  if (!(await confirmSelection(selectedSkills, selectedCommands))) {
+    selectedSkills = await promptSkillSelection(skills, selectedSkills.map((s) => s.dirName));
+    console.log();
+    const keptHidden = selectedCommands.filter((c) => c.picker === "hidden");
+    selectedCommands = [...await promptCommandSelection(
+      commands.filter((c) => c.picker !== "hidden"), selectedCommands.map((c) => c.fileName)), ...keptHidden];
+  }
+  selectedCommands = withRequiredCommands(selectedCommands, commands);
+
+  if (selectedSkills.length > 0) {
+    console.log();
+    await installSkills(selectedSkills);
   }
 
-  // --- Commands ---
-  let selectedCommands = [];
   let installedAgents = [];
-  if (commands.length > 0) {
+  if (selectedCommands.length > 0) {
     console.log();
-    selectedCommands = withRequiredCommands(await promptCommandSelection(commands, manifest?.commands ?? []), commands);
-    if (selectedCommands.length > 0) {
-      console.log();
-      await installCommands(selectedCommands);
-      const { installed, missing } = await installRequiredAgents(selectedCommands, agents, CWD);
-      installedAgents = installed;
-      if (missing.length > 0) {
-        console.log(`  ${chalk.yellow("!")} Missing agents referenced by commands: ${missing.join(", ")}`);
-      }
+    await installCommands(selectedCommands);
+    const { installed, missing } = await installRequiredAgents(selectedCommands, agents, CWD);
+    installedAgents = installed;
+    if (missing.length > 0) {
+      console.log(`  ${chalk.yellow("!")} Missing agents referenced by commands: ${missing.join(", ")}`);
     }
   }
 
