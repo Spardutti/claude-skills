@@ -61,6 +61,17 @@ Pick what you are building, not which skills:
 | Docker | `docker-best-practices` |
 | Core only | nothing extra — the always-included skills and commands |
 
+### Or ask Claude
+
+Install the plugin once per machine:
+
+```bash
+claude plugin marketplace add Spardutti/claude-skills
+claude plugin install spardutti-skills@spardutti
+```
+
+Then, in any project, say "install the skills" or "update the skills". Claude reads the project, proposes stacks, and runs the installer after you agree.
+
 Then the CLI shows everything it will install. Pick **Install**, or **Change the list** to tick and untick single skills and commands. It also installs the subagents the commands need and the **hooks**, and writes `.claude/gauntlet.conf` with the defaults (200 lines per file). Change them there, or once for every project in `~/.claude/gauntlet.conf`. Run it again in the same project to add a stack: what you have stays ticked.
 
 ## Why This Exists
