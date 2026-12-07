@@ -33,6 +33,7 @@ import { homedir } from "node:os";
 //   edit-check.sh             PostToolUse — line-limit.sh, lint-ratchet.mjs and
 //                             text-rules.mjs on each edited file
 //   bash-check.sh             PostToolUse on Bash — edit-check.sh on files a command changed
+//   lock-check.sh             PreToolUse — no edits to gauntlet.conf or the baselines
 //   registry.mjs              run by /plan-feature and /registry — the *.registry.yaml checks
 //   barrel-check.mjs          run by ship-gate-structure.sh — no folder index barrels
 //   stryker-batch-*.mjs       handed to Stryker by ship-gate.sh — one test load per batch of mutants
@@ -53,6 +54,7 @@ const SKILL_FLAGS_FILENAME = "skill-flags-record.sh";
 const SKILL_REPORT_FILENAME = "skill-report.mjs";
 const EDIT_CHECK_FILENAME = "edit-check.sh";
 const BASH_CHECK_FILENAME = "bash-check.sh";
+const LOCK_CHECK_FILENAME = "lock-check.sh";
 const LINE_LIMIT_FILENAME = "line-limit.sh";
 const LINT_RATCHET_FILENAME = "lint-ratchet.mjs";
 const LINT_RUNNERS_FILENAME = "lint-runners.mjs";
@@ -153,6 +155,7 @@ export async function setupHook(targetDir = process.cwd()) {
     SKILL_REPORT_FILENAME,
     EDIT_CHECK_FILENAME,
     BASH_CHECK_FILENAME,
+    LOCK_CHECK_FILENAME,
     LINE_LIMIT_FILENAME,
     LINT_RATCHET_FILENAME,
     LINT_RUNNERS_FILENAME,
@@ -193,5 +196,6 @@ export async function setupHook(targetDir = process.cwd()) {
   console.log(`  Hook installed: .claude/hooks/${SHIP_GATE_HOOK_FILENAME}`);
   console.log(`  Hook installed: .claude/hooks/${SKILL_FLAGS_FILENAME}`);
   console.log("  Hook installed: .claude/hooks/edit-check.sh (baselines: .line-limit-baseline, .lint-baseline)");
+  console.log(`  Hook installed: .claude/hooks/${LOCK_CHECK_FILENAME} (the gate's settings and baselines)`);
   console.log(`  Settings updated: .claude/settings.json`);
 }
