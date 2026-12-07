@@ -73,6 +73,11 @@ check_json "a stale matcher is corrected, not left alone" \
   "s.hooks.PreToolUse.find(e=>e.hooks[0].command.endsWith('skill-gate.sh')).matcher==='Write|Edit|MultiEdit|Bash'"
 check_json "the hook is not registered twice" \
   "s.hooks.PreToolUse.filter(e=>e.hooks[0].command.endsWith('skill-gate.sh')).length===1"
+check_json "an upgrade gains the lock on the gate's settings, once" \
+  "s.hooks.PreToolUse.filter(e=>e.hooks[0].command.endsWith('lock-check.sh') && e.matcher==='Write|Edit|MultiEdit|Bash').length===1"
+N=$((N+1)); printf '{"tool_input":{"file_path":"%s/.claude/gauntlet.conf"}}' "$PWD" | bash .claude/hooks/lock-check.sh >/dev/null 2>&1
+if [ $? = 2 ]; then PASS=$((PASS+1)); printf '  ok   %s\n' "the installed lock blocks an edit to gauntlet.conf"
+else FAIL=$((FAIL+1)); printf '  FAIL %s\n' "the installed lock blocks an edit to gauntlet.conf"; fi
 check_json "hooks missing from the old file are added" \
   "s.hooks.Stop && s.hooks.Stop.some(e=>e.hooks[0].command.endsWith('gauntlet.sh'))"
 check_json "an upgrade gains the SessionStart version check" \

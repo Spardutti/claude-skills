@@ -14,6 +14,7 @@ const VERSION_CHECK_FILENAME = "version-check.sh";
 const SKILL_FLAGS_FILENAME = "skill-flags-record.sh";
 const EDIT_CHECK_FILENAME = "edit-check.sh";
 const BASH_CHECK_FILENAME = "bash-check.sh";
+const LOCK_CHECK_FILENAME = "lock-check.sh";
 const LEGACY_EVAL_FILENAME = "skill-forced-eval-hook.sh";
 const LEGACY_AUDIT_RUNNER_FILENAME = "skill-audit-runner.sh";
 
@@ -84,6 +85,12 @@ export async function registerHooks(settingsPath) {
     hooks: [{ type: "command", command: shipGateCommand }],
   };
   upsert(settings.hooks.PreToolUse, SHIP_GATE_HOOK_FILENAME, shipGateEntry);
+
+  const lockCheckEntry = {
+    matcher: "Write|Edit|MultiEdit|Bash",
+    hooks: [{ type: "command", command: `$CLAUDE_PROJECT_DIR/.claude/hooks/${LOCK_CHECK_FILENAME}` }],
+  };
+  upsert(settings.hooks.PreToolUse, LOCK_CHECK_FILENAME, lockCheckEntry);
 
   // Register PostToolUse auto-mark on Skill.
   const autoMarkCommand = `$CLAUDE_PROJECT_DIR/.claude/hooks/${AUTO_MARK_FILENAME}`;
