@@ -128,7 +128,7 @@ will be overturned by the next person who reads them.
 
 ## Step 7 — Mark every claim
 
-Carry the confidence with the claim, in the answer and in any file you write.
+Carry the confidence with the claim, in the answer.
 
 - **VERIFIED** — you opened the owning source, or ran the check. Cite it.
 - **INFERRED** — it follows from something verified, but nothing states it.
@@ -163,18 +163,12 @@ If you are blocked — the doc does not cover it, the source is paywalled, the
 behaviour is undocumented — say that plainly and name the experiment that would
 settle it. Do not fill the gap with a plausible guess.
 
-## Step 9 — Write it down only if it will be re-read
+## Step 9 — Answer in chat, never in a file
 
-```
-Answer in chat  — a one-off lookup, a flag, a version number, a yes/no.
-Write a file    — findings someone will act on later, or that cost real effort.
-```
+Put the findings in the chat answer: one citation per claim, marks included.
+Never write a Markdown file of findings unless the user asks for one.
 
-When you write one, put it where the repo already keeps notes — match the
-existing convention, and if there is none, say where you put it. One Markdown
-file, one citation per claim, marks included.
-
-Record the **negative results** too. "We tried X, it does not work, here is the
+Report the **negative results** too. "We tried X, it does not work, here is the
 error" is the finding that stops the next person repeating the work.
 
 ## Rules
@@ -192,4 +186,5 @@ error" is the finding that stops the next person repeating the work.
 - Always stop once you reach the source that owns the fact.
 - Always establish the version before researching version-dependent behaviour.
 - Always trust observed behaviour over a document that contradicts it, and say which doc you contradict.
-- Always record negative results, not just what worked.
+- Always report negative results, not just what worked.
+- Never write findings to a file unless the user asks — answer in chat.
