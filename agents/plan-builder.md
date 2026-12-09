@@ -25,7 +25,8 @@ The main chat passes you:
 2. Fill each stub body in place. Turn each pending test into a real one with its example.
 3. Run this part's tests and type check until they pass. Format and lint only owned files.
    Wrap every test run in a time limit, e.g. `timeout 120 <command>`. A run that hits it
-   is a hang: report it under `blocked` with the file that hung.
+   is a hang: report it under `blocked` with the file that hung. Stop after **two** failed
+   fix attempts on the same test or error, and report it under `blocked` with what you tried.
 4. Grep the owned files for `stub`. None may remain.
 5. Return the report.
 
