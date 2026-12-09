@@ -92,16 +92,29 @@ function scan(rel) {
   };
 }
 
+// A count per file hides a new long function that replaces a fixed one; its start line gives it away.
+function addedLines(rel) {
+  const diff = spawnSync("git", ["diff", "-U0", "--no-color", "HEAD", "--", rel], { cwd: ROOT, encoding: "utf8" });
+  const lines = new Set();
+  if (diff.status !== 0) return lines;
+  for (const [, start, n = "1"] of diff.stdout.matchAll(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm)) {
+    for (let i = Number(start); i < Number(start) + Number(n); i++) lines.add(i);
+  }
+  return lines;
+}
+
 function checkFile(path) {
   const abs = resolve(ROOT, path);
   const rel = relative(ROOT, existsSync(abs) ? realpathSync(abs) : abs);
   if (rel.startsWith("..") || spawnSync("git", ["check-ignore", "-q", "--", rel], { cwd: ROOT }).status === 0) return 0;
   const { rules, found } = scan(rel);
   const was = recount(readBaseline(BASELINE));
+  const added = addedLines(rel);
   let failed = 0;
   for (const rule of rules) {
     const hits = found.filter((f) => f.rule === rule.id);
     const before = was.counts.get(`${rule.id} ${rel}`) ?? 0;
+    const fresh = LINT.includes(rule) && before > 0 ? hits.filter((h) => added.has(h.line)) : [];
     if (hits.length > before && !was.rules.has(rule.id)) {
       console.log(`NOTE — ${rule.id} has no baseline yet, so its ${hits.length} finding(s) in ${rel} do not block. Run node ${SELF} --baseline-new to record old code.`);
     } else if (hits.length > before) {
@@ -109,6 +122,11 @@ function checkFile(path) {
       if (process.env.LINT_RATCHET_BLOCKED) appendFileSync(process.env.LINT_RATCHET_BLOCKED, `${rule.id}\n`);
       console.log(`LINT — ${rel}: ${hits.length} × ${rule.id}, was ${before}. Fix the new one(s):`);
       for (const h of hits) console.log(`  ${rel}:${h.line}  ${h.message}`);
+    } else if (fresh.length) {
+      failed = 1;
+      if (process.env.LINT_RATCHET_BLOCKED) appendFileSync(process.env.LINT_RATCHET_BLOCKED, `${rule.id}\n`);
+      console.log(`LINT — ${rel}: ${rule.id} starts on a line this change added; the file's old debt does not cover it. Fix:`);
+      for (const h of fresh) console.log(`  ${rel}:${h.line}  ${h.message}`);
     } else if (hits.length > 0) {
       console.log(`NOTE — ${rel} has ${hits.length} old ${rule.id} finding(s). Fix them if this change allows.`);
     } else if (before > 0) {

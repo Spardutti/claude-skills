@@ -49,6 +49,14 @@ lint src/a.ts 1; rm -f "$LR/.lint-baseline"
 lr "--baseline records the debt" 0 "1 rule/file pair(s)" --baseline
 args_are "--baseline lints the whole project" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" --rule "$TYPES" .)"
 lr "recorded debt passes, with a note to fix it" 0 "NOTE — src/a.ts has 1 old" --file src/a.ts
+git -C "$LR" init -q; git -C "$LR" -c user.email=t@t.t -c user.name=t commit -qm base --allow-empty
+seq 20 > "$LR/src/a.ts"; git -C "$LR" add src/a.ts; git -C "$LR" -c user.email=t@t.t -c user.name=t commit -qm a
+lr "old debt on lines this change left alone still passes" 0 "NOTE — src/a.ts has 1 old" --file src/a.ts
+sed -i '11s/.*/new/' "$LR/src/a.ts"
+lr "a long function replacing a fixed one is blocked, though the count held" 1 "starts on a line this change added" --file src/a.ts
+lint src/a.ts 2; sed -i '11s/.*/11/; 12s/.*/new/' "$LR/src/a.ts"
+lr "1 old long function + 1 new one: the new one is named" 1 "src/a.ts:12  too long" --file src/a.ts
+lint src/a.ts 1; git -C "$LR" checkout -q -- src/a.ts
 lint src/a.ts 2
 lr "recorded debt that grew is blocked" 1 "2 × max-lines-per-function, was 1" --file src/a.ts
 lint src/a.ts 0
