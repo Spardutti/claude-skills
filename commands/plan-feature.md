@@ -104,7 +104,7 @@ Run the type checker each touched app already uses (`tsc --noEmit`, `mypy`, `pyr
 
 If one PR's share of the sketch spans more than ~12 non-test files, warn the user it may be too big to review, suggest a split, and keep going. A change across repos counts each repo's PR on its own.
 
-Run `bash .claude/hooks/ship-prep.sh agents` once. On `subagents off`, say nothing about agents. On `subagents on`, never suggest a PR split. Say how many `plan-builder` agents you would use instead, one per part, with each part's files: "I'd use 3 subagents: spot skills (5 files), flying skills (6), chasing skills (4)." A small build (up to ~6 files to fill, one app) says "I'd build it myself". Print that line in the Step 5 stop message, just above the choices.
+Run `bash .claude/hooks/ship-prep.sh agents` once. On `subagents off`, say nothing about agents. On `subagents on`, never suggest a PR split. Say how many `plan-builder` agents you would use instead, one per part, with each part's files: "I'd use 3 subagents: spot skills (5 files), flying skills (6), chasing skills (4)." A small build gets one: "I'd use 1 subagent", so the build's reads and test output stay out of this chat across many features. Print that line in the Step 5 stop message, just above the choices.
 
 ## Step 4b — Notes the Stubs Cannot Hold
 
@@ -184,7 +184,6 @@ When the user says go, build the plan yourself, in this conversation. Do not spa
 
 **Unless the user turned subagents on.** On `subagents off`, build it yourself as above. On `subagents on`, build it the way the stop message said, unless the user changed it:
 
-- **Build it myself**: as above.
 - **N subagents**: give each part to a `plan-builder` agent, named after its part (`spot-builder`). First do every shared file and every planned file split yourself: route registry, export index, migration, config, i18n, and any file the plan splits before it grows. An agent never splits a file. Then pass each agent its owned files, the files it must not touch, its stubs and tests, what to reuse, the decisions that bind it, and its test, type check, format and lint commands.
 - Run a part that depends on another only after that part reports. Parts that share nothing run in one message.
 - Read every report. A `blocked` line or a decision the plan did not make goes to the user before you continue.
