@@ -3,7 +3,7 @@ name: deliver
 description: "Suggest it to the user once a feature or fix is built and reviewed; start it only when the user asks to ship. Unified git delivery pipeline — gate → commit → PR → merge → release. A quality gate runs first and fixes what it finds; run with no argument (or `deliver pr`) to run through PR creation and stop; `deliver release` runs the full pipeline through the GitHub release."
 category: Workflow
 allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Task, Skill
-requires-agents: [gauntlet-skills]
+requires-agents: [gauntlet-skills, gauntlet-gate]
 argument-hint: "[pr | release] [--force to skip the gate]"
 ---
 
@@ -119,6 +119,19 @@ they cost a ship 5 to 8 minutes:
 3. **When the audit and the review are back**, fix what they found, in one pass. Their
    steps end in the ship log by themselves.
 4. **Run the gate script once more**, because those fixes changed files.
+
+**A `gate agent` line** means the user set `GAUNTLET_SUBAGENTS=1`. Then the gate script runs
+in a `gauntlet-gate` agent, and the order changes so it really runs beside the review:
+
+1. **In one message**, launch the `gauntlet-gate` agent with the exact gate command and every
+   skills audit agent, all in the background. Only then run the bug review: it holds this chat
+   until it finishes.
+2. **Edit nothing until the gate agent reports.** Then fix its survivors and every audit and
+   review finding in one pass.
+3. **Launch the `gauntlet-gate` agent once more.** Unchanged files keep their result, so this
+   run covers only what the fixes touched.
+
+The agent only runs and reports; you fix every finding. Without the line, run the script yourself as below.
 
 **Log every finding the moment you settle it** — survivor, audit point or review finding:
 `node .claude/hooks/ship-log.mjs finding '<json>'` (shape in The ship log; in a worktree:
