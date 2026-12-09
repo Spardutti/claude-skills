@@ -50,8 +50,11 @@ skills_report() {  # skills_report <files...>
   done
 }
 
+subagents_on() { load_gauntlet_conf .claude/gauntlet.conf "$HERE/../gauntlet.conf"; [ "$GAUNTLET_SUBAGENTS" = 1 ]; }
+
 scope() {
-  local branch scope base files=() diff f
+  local branch scope base files=() diff f agents=""
+  subagents_on && agents=1
   cd "$(git rev-parse --show-toplevel)" || stop "cannot find the repo root."
   branch=$(git branch --show-current)
   scope=$(bash "$HERE/ship-gate.sh" --scope) || stop "ship-gate.sh --scope failed: $scope"
@@ -72,6 +75,7 @@ scope() {
   fi
   echo "diff $diff"
   echo "review /code-review medium origin/$(base_branch)...$branch"
+  [ -n "$agents" ] && echo "gate agent"
   node "$HERE/ship-log.mjs" step audit start >/dev/null 2>&1
   node "$HERE/ship-log.mjs" step review start >/dev/null 2>&1
   return 0
@@ -152,9 +156,10 @@ release() {
 case "${1:-}" in
   start) start ;;
   scope) scope ;;
+  agents) if subagents_on; then echo "subagents on"; else echo "subagents off"; fi ;;
   secrets) secrets ;;
   merge) merge_check "${2:-}" ;;
   land) land "${2:-}" "${3:-}" ;;
   release) release ;;
-  *) echo "usage: ship-prep.sh start | scope | secrets | merge [pr] | land <pr> [squash|merge] | release" >&2; exit 2 ;;
+  *) echo "usage: ship-prep.sh start | scope | agents | secrets | merge [pr] | land <pr> [squash|merge] | release" >&2; exit 2 ;;
 esac
