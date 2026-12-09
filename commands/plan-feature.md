@@ -2,7 +2,7 @@
 name: plan-feature
 description: "Use when the user asks to build, add or change a feature, or to fix a bug. Plans the work so it integrates with existing code instead of duplicating it, then builds it — you scan the repo yourself for reusable code, established patterns and touch points, grounded clarifying questions follow, the plan is written as type-checked stubs at the real paths, and on your go you fill them in"
 category: Workflow
-allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Task
+allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Task, SendMessage
 requires-commands: [registry]
 requires-agents: [plan-builder]
 argument-hint: "<short feature or bug description>"
@@ -185,9 +185,10 @@ When the user says go, build the plan yourself, in this conversation. Do not spa
 **Unless the user turned subagents on.** On `subagents off`, build it yourself as above. On `subagents on`, build it the way the stop message said, unless the user changed it:
 
 - **Build it myself**: as above.
-- **N subagents**: give each part to a `plan-builder` agent. First do every shared file and every planned file split yourself: route registry, export index, migration, config, i18n, and any file the plan splits before it grows. An agent never splits a file. Then pass each agent its owned files, the files it must not touch, its stubs and tests, what to reuse, the decisions that bind it, and its test, type check, format and lint commands.
+- **N subagents**: give each part to a `plan-builder` agent, named after its part (`spot-builder`). First do every shared file and every planned file split yourself: route registry, export index, migration, config, i18n, and any file the plan splits before it grows. An agent never splits a file. Then pass each agent its owned files, the files it must not touch, its stubs and tests, what to reuse, the decisions that bind it, and its test, type check, format and lint commands.
 - Run a part that depends on another only after that part reports. Parts that share nothing run in one message.
 - Read every report. A `blocked` line or a decision the plan did not make goes to the user before you continue.
+- When the Stop hook reports a failure, send an error in one agent's owned files back to that agent with `SendMessage`, by its name. Fix it yourself only when it sits in a shared file, comes from two parts meeting, or the agent is gone after a restart.
 - When the last agent reports, do only the `stub` grep and the signature compare below. Never run the full test suite: the Stop hook runs it when your turn ends.
 - Then stop and report to the user, before anything else: what each agent built, every test an agent changed or deleted and why, and every decision or `blocked` line. End with: "Test it, then run `/deliver` when it looks right."
 
