@@ -13,6 +13,7 @@ GAUNTLET_NO_MUTATE='\.(tsx|jsx)$'
 # The /deliver log is off unless a conf sets GAUNTLET_SHIP_LOG=1; every project writes to one folder.
 GAUNTLET_SHIP_LOG=""
 GAUNTLET_SHIP_LOG_DIR="${HOME:-}/.claude/ship-logs"
+GAUNTLET_SUBAGENTS=""
 
 load_gauntlet_conf() {  # load_gauntlet_conf <project conf> <fallback conf>
   [ -n "${HOME:-}" ] && [ -f "$HOME/.claude/gauntlet.conf" ] && . "$HOME/.claude/gauntlet.conf"

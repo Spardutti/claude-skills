@@ -277,6 +277,7 @@ GAUNTLET_IGNORE_FILES='*.gen.ts'     # globs that are never gated — see below
 GAUNTLET_NO_MUTATE='\.(tsx|jsx)$'    # gated and length-checked, but never mutated
 GAUNTLET_SHIP_LOG=1                  # log every /deliver — see The Ship Log
 GAUNTLET_SHIP_LOG_DIR=~/ship-logs    # where; default ~/.claude/ship-logs
+GAUNTLET_SUBAGENTS=1                 # gate and big /plan-feature builds run in subagents
 ```
 
 `GAUNTLET_IGNORE_FILES` holds files nobody wrote, so the line limit and mutation

@@ -70,6 +70,12 @@ prep_has "a skill whose paths match is audited, with its files" "$out" "skill ts
 prep_has "a skill whose paths match nothing is skipped" "$out" "skill sql: skip, no changed file matches *.rb"
 prep_has "a skill with no paths is left to its description" "$out" "skill plain: decide from its description"
 prep_has "it names the review to run" "$out" "review /code-review medium origin/develop...feat/p"
+sl_ok "with GAUNTLET_SUBAGENTS unset, the gate stays in the main chat" test -z "$(printf '%s\n' "$out" | grep -x 'gate agent')"
+echo 'GAUNTLET_SUBAGENTS=1' > .claude/gauntlet.conf
+prep_has "GAUNTLET_SUBAGENTS=1 hands the gate to an agent" "$(bash "$SP" scope 2>&1)" "gate agent"
+prep_has "and tells /plan-feature it may build with agents" "$(bash "$SP" agents 2>&1)" "subagents on"
+rm .claude/gauntlet.conf
+prep_has "unset, /plan-feature builds it alone" "$(bash "$SP" agents 2>&1)" "subagents off"
 DIFF=$(printf '%s\n' "$out" | sed -n 's/^diff //p')
 sl_ok "the diff file holds a committed and an untracked file" test -n "$(grep -l 'b2' "$DIFF" 2>/dev/null)" -a -n "$(grep -l 'c2' "$DIFF" 2>/dev/null)"
 sl_ok "a path with a space reaches the diff" test -n "$(grep -l '^+m$' "$DIFF" 2>/dev/null)"
