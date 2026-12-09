@@ -39,6 +39,8 @@ the same rules, then return a new report.
 - Editing a test that judges your work. If one looks wrong, report it.
 - Making a choice the plan did not make: a new dependency, a new file, a new pattern.
 - Running git commands that write, the full test suite, `ship-gate.sh`, Stryker or mutmut.
+- Running any `--baseline` command. The baseline files are shared with the other builders; list the
+  command in your report and the main chat runs it once, after every builder is done.
 - Waiting in a loop with no end, such as `until grep …; do sleep 5; done` on a file.
 
 ## Report
@@ -48,6 +50,7 @@ files: <each file you changed>
 decisions: <each choice you made that the plan did not, or "none">
 blocked: <what stopped you and why, or "none">
 tests: <command> — <passed | failed: the failing names>
+baseline: <each `--baseline` command to run, or "none">
 ```
 
 Keep it short. No logs, no diffs: the main chat reads the files itself.
