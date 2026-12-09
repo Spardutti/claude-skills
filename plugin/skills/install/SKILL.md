@@ -36,6 +36,19 @@ npx -y @spardutti/claude-skills@latest --sync
 
 If it says "Nothing to sync", the project never had an install: go to Install.
 
+## Subagents
+
+When the user asks to turn agents on, add this line to the project's `.claude/gauntlet.conf`
+(or `~/.claude/gauntlet.conf` for every project):
+
+```bash
+GAUNTLET_SUBAGENTS=1
+```
+
+With it on, `/plan-feature` hands the build to `plan-builder` agents and `/deliver` runs its gate
+in a `gauntlet-gate` agent, so the main chat stays small across many features. Delete the line to
+turn it off. Tell them to start a new session.
+
 ## The auto mode rule
 
 The output may say `--yes skipped the auto mode rule`. Only then, tell the user to run this once, by hand, on this machine:
