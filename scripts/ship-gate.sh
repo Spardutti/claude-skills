@@ -275,7 +275,7 @@ for owner in $OWNERS; do
       then ${base}pyproject.toml:
         [tool.mutmut]
         source_paths = [\"src/\"]
-        pytest_add_cli_args_test_selection = [\"tests/\"]
+        pytest_add_cli_args_test_selection = [\"tests/\", \"--ignore-glob=tests/test_migration*.py\"]  # slow setup-heavy tests out
       (mutmut 3 renamed these — paths_to_mutate/tests_dir are 2.x and are ignored)
 "
     continue

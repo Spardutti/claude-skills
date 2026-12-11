@@ -54,7 +54,7 @@ async function pythonAdvice(dir, rel, entries) {
 
   return {
     install,
-    config: `${rel ? rel + "/" : ""}pyproject.toml  [tool.mutmut] source_paths=["${source}/"] pytest_add_cli_args_test_selection=["${tests}/"]`,
+    config: `${rel ? rel + "/" : ""}pyproject.toml  [tool.mutmut] source_paths=["${source}/"] pytest_add_cli_args_test_selection=["${tests}/", "--ignore-glob=${tests}/test_migration*.py"]`,
   };
 }
 
