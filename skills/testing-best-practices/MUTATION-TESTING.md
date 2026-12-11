@@ -196,7 +196,10 @@ poetry project puts it somewhere a container rebuild will lose.
 ```toml
 [tool.mutmut]
 source_paths = ["app/"]
-pytest_add_cli_args_test_selection = ["tests/"]
+# BAD — the migration tests cost 57 s of serial setup on every run
+# pytest_add_cli_args_test_selection = ["tests/"]
+# GOOD — they still run in the normal suite
+pytest_add_cli_args_test_selection = ["tests/", "--ignore-glob=tests/test_migration*.py"]
 ```
 
 **mutmut 3 renamed these.** `paths_to_mutate` and `tests_dir` are 2.x and are
@@ -480,6 +483,7 @@ biggest source of wasted wall-clock, and it is why teams abandon this after a we
 - Never put a non-ASCII character in a `parametrize` id — mutmut hands the escaped id back to pytest, which finds nothing, and the run dies with every mutant "not checked".
 - Always invoke mutmut through the project's environment (`uv run`, `poetry run`, `./.venv/bin/`) — it is not on PATH.
 - Always use `source_paths` / `pytest_add_cli_args_test_selection` for mutmut 3; `paths_to_mutate` and `tests_dir` are silently ignored.
+- Always `--ignore-glob` slow setup-heavy tests (migrations) out of mutmut's test selection; the normal suite still runs them.
 - Always ignore a mutant by where it sits (Ignore plugin, disable comment), never by disabling a whole mutator globally.
 - Always set `ignoreStatic: true` alongside `perTest` — a module-level table is static, and one static mutant can cost a full suite run.
 - Always put `disable next-line` above a short line a formatter cannot re-wrap; hoist the expression to its own const when it is long.
