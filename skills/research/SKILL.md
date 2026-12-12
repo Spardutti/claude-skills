@@ -31,6 +31,25 @@ tool that holds the authoritative answer directly.
 
 WebSearch finds the door. It is not the room.
 
+### Never put your guess in the query
+
+A search engine returns pages that match the query. Put your expected answer in
+it and you only find pages that agree — never the ones that prove you wrong.
+
+```
+BAD  — Seattle therapists charging $250 $300 per session
+BAD  — react 19 useFormState deprecated
+```
+
+```
+GOOD — Seattle therapist session fee survey data
+GOOD — react 19 changelog
+```
+
+When the answer is a number you must compute (a percentile, a typical rate, a
+market size), search for the raw data first, then compute it. Before answering,
+reread every query you sent; rerun any that names your answer without it.
+
 ## Step 2 — Primary sources only
 
 A primary source is the one that *owns* the fact: the vendor's docs, the
@@ -176,6 +195,7 @@ error" is the finding that stops the next person repeating the work.
 - Never state a fact about an external tool from memory — open the source.
 - Always route to the owning tool before reaching for a web search.
 - Always use WebSearch to find the URL, then read the source itself.
+- Never put your expected answer in a search query — search for the neutral data.
 - Never cite a blog, forum answer, or summary as a primary source.
 - Always check what a rule was said *about* before applying it elsewhere.
 - Always run the validator, dry-run, or type check when one exists.
