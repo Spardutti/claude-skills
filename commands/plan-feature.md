@@ -102,9 +102,7 @@ Python uses `raise NotImplementedError("stub")` and `@pytest.mark.skip(reason="s
 
 Run the type checker each touched app already uses (`tsc --noEmit`, `mypy`, `pyright`). Fix the sketch until it passes. If the app has no type checker, import every touched module instead (`python -c "import app.export"`) and say it proves less — names resolve, types go unchecked.
 
-If one PR's share of the sketch spans more than ~12 non-test files, warn the user it may be too big to review, suggest a split, and keep going. A change across repos counts each repo's PR on its own.
-
-Run `bash .claude/hooks/ship-prep.sh agents` once. On `subagents off`, say nothing about agents. On `subagents on`, never suggest a PR split. Say how many `plan-builder` agents you would use instead, one per part, with each part's files: "I'd use 3 subagents: spot skills (5 files), flying skills (6), chasing skills (4)." A small build gets one: "I'd use 1 subagent", so the build's reads and test output stay out of this chat across many features. Print that line in the Step 5 stop message, just above the choices.
+Run `bash .claude/hooks/ship-prep.sh agents` once. On `subagents off`, say nothing about agents. On `subagents on`, say how many `plan-builder` agents you would use instead, one per part, with each part's files: "I'd use 3 subagents: spot skills (5 files), flying skills (6), chasing skills (4)." A small build gets one: "I'd use 1 subagent", so the build's reads and test output stay out of this chat across many features. Print that line in the Step 5 stop message, just above the choices.
 
 ## Step 4b — Notes the Stubs Cannot Hold
 
@@ -215,7 +213,7 @@ Do not run `ship-gate.sh`, Stryker or mutmut. The user reviews the change and as
 - If the scan finds nothing useful, say so in the plan ("no existing pattern found — this is a greenfield area") rather than padding.
 - Always propose a fix for every line `--debt` prints for the files the plan edits, under Debt, then ask one short yes or no for the fixes worth doing — never fix debt the user did not approve.
 - Always flag an extend target whose `loc` is near/over 200 lines and make the file split an explicit planned step — never let a "no new files" plan silently collide with the 200-line limit.
-- Cap the notes at ~40 lines. If it grows beyond that, the change is too big — tell the user to split it.
+- Cap the notes at ~40 lines.
 - Never write stubs on the default branch — branch each touched repo first.
 - Always write the stub sketch at the real paths and type-check it before stopping — never redeclare a symbol the plan says to reuse.
 - Never change an approved stub's signature during the build without telling the user why first.
