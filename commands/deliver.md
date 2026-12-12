@@ -383,6 +383,9 @@ that came back on two or more branches **with at least one entry after that date
 repeat was already offered. Nothing qualifies → say nothing. Otherwise ask which to turn into a
 check; on a pick, run `/add-rule` with that mistake. Never write a rule here.
 
+If the run created or found a PR, make the reply's last line: "Task shipped. Run `/clear` before the
+next one." A long chat is re-read on every turn, so it costs more each turn it is kept.
+
 ## The ship log
 
 The log is on when the user set `GAUNTLET_SHIP_LOG=1`; when it is off, every call below does
