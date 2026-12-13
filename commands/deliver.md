@@ -383,8 +383,9 @@ that came back on two or more branches **with at least one entry after that date
 repeat was already offered. Nothing qualifies → say nothing. Otherwise ask which to turn into a
 check; on a pick, run `/add-rule` with that mistake. Never write a rule here.
 
-If the run created or found a PR, make the reply's last line: "Task shipped. Run `/clear` before the
-next one." A long chat is re-read on every turn, so it costs more each turn it is kept.
+If the run created or found a PR and the reply asks the user nothing and leaves nothing open, make
+its last line: "Task shipped. Run `/clear` before the next one." A long chat is re-read on every
+turn, so it costs more each turn it is kept; a clear while a question waits loses the answer's context.
 
 ## The ship log
 
