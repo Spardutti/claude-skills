@@ -139,26 +139,28 @@ Print only what code cannot say. Never list reuse, extend or add targets here �
 
 **Registry.** List every entry the registry printed, each marked `reuse` or `skip` with a reason. Leave the section out only when it printed `registry none`.
 
-Always save the notes to `PLAN.md` at the repo root, then print them. The registry check reads that file, and `/deliver` deletes it before the commit. If git already tracks a `PLAN.md`, it belongs to the project: ask the user before overwriting it.
+Always save the notes to `.claude/PLAN.md`, then print them. The registry check reads that file, the gate leaves `.claude/` out of its scope, and `/deliver` deletes it after the PR.
 
 **Registry check.** Run it with the plan file and every file the stubs created or touched:
 
 ```bash
-node .claude/hooks/registry.mjs --plan PLAN.md <stub files…>
+node .claude/hooks/registry.mjs --plan .claude/PLAN.md <stub files…>
 ```
 
 - `registry FAIL` — an entry is missing from the list, or marked `reuse` while no stub uses a name from its `extend_by`. Fix the plan or the stubs and run it again until no FAIL is left.
 - `registry ASK` — a skipped entry whose words appear in the stubs. Put the line to the user as a question in Step 5. Never decide it yourself.
 
+**QA flows.** If the change touches a screen, write `.claude/qa-flows.md` now, from the request and `DISCOVERY.md` only, never from the stubs: the `qa-runner` agent clicks through it at `/deliver`. One numbered flow per promise, each with its start state, its steps, and exact values to see ("the dashboard total shows $175"). Then one flow per trap that applies: doing it twice, a user without the right, empty or very long input, the thing deleted midway, a reload in the middle. A trap whose outcome the request does not settle goes to Open questions, not into a flow.
+
 **A new system.** If the stubs add an interface or base type that several kinds will implement, add one line to Open questions: "This is a new system — record it with `/registry` after the build?"
 
 ## Step 5 — Stop, Then Build It Yourself
 
-**Print the notes, show the stub diff, and stop.** Diff only the files the stubs created or touched — the tree may hold other uncommitted work, so never show a bare `git diff --stat`. If a touched file already had uncommitted changes, show only the lines the stub added there. Keep that file list; the build checks against it. Build nothing until the user says go. The user may edit the stubs directly — re-run the type check on their edits before building. The plan is cheap to correct now and expensive to correct later.
+**Print the notes, the QA flows, show the stub diff, and stop.** Diff only the files the stubs created or touched — the tree may hold other uncommitted work, so never show a bare `git diff --stat`. If a touched file already had uncommitted changes, show only the lines the stub added there. Keep that file list; the build checks against it. Build nothing until the user says go. The user may edit the stubs directly — re-run the type check on their edits before building. The plan is cheap to correct now and expensive to correct later.
 
 End the message with this question as its last line, after any summary: "Nothing is built yet. Build it this way, or change something?" A message that ends on a summary leaves the user unsure why you stopped.
 
-Just above that question, list every choice you made for the user, in chat only — nobody reads `PLAN.md`:
+Just above that question, list every choice you made for the user, in chat only — nobody reads `.claude/PLAN.md`:
 
 ```
 Confidence: medium (2 choices I made for you)
@@ -208,12 +210,13 @@ Do not run `ship-gate.sh`, Stryker or mutmut. The user reviews the change and as
 - Always list every choice you made for the user just above that question, with the confidence line — never write stubs while more than 5 remain.
 - Never run `ship-gate.sh`, Stryker or mutmut — the gate runs once, at `/deliver`.
 - Never produce a plan that proposes building something the scan found as reusable, unless the user explicitly rejected reuse.
-- Always run the registry first, mark every entry `reuse` or `skip` in `PLAN.md`, and stop only when `--plan` shows no FAIL — every ASK goes to the user.
+- Always run the registry first, mark every entry `reuse` or `skip` in `.claude/PLAN.md`, and stop only when `--plan` shows no FAIL — every ASK goes to the user.
 - Never include effort estimates, timelines, success metrics, or stakeholder sections — this is integration planning, not a PRD.
 - If the scan finds nothing useful, say so in the plan ("no existing pattern found — this is a greenfield area") rather than padding.
 - Always propose a fix for every line `--debt` prints for the files the plan edits, under Debt, then ask one short yes or no for the fixes worth doing — never fix debt the user did not approve.
 - Always flag an extend target whose `loc` is near/over 200 lines and make the file split an explicit planned step — never let a "no new files" plan silently collide with the 200-line limit.
 - Cap the notes at ~40 lines.
+- Always write `.claude/qa-flows.md` for a change that touches a screen, from the request only — never from the stubs or code.
 - Never write stubs on the default branch — branch each touched repo first.
 - Always write the stub sketch at the real paths and type-check it before stopping — never redeclare a symbol the plan says to reuse.
 - Never change an approved stub's signature during the build without telling the user why first.

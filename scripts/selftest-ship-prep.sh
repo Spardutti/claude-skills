@@ -107,7 +107,30 @@ printf 'l2\n' >> src/a.ts
 plan_is "a changed file with no new file prints no warning" ""
 printf 'b\n' > src/b.ts
 plan_is "a new file with entries and no plan warns" "$PLAN_LINE"
-printf '# Plan\n\n## Build order\n' > PLAN.md
+printf '# Plan\n\n## Build order\n' > .claude/PLAN.md
 plan_is "a plan with no registry marks still warns" "$PLAN_LINE"
-printf '## Registry\n- aim: skip — not aiming\n' > PLAN.md
+printf '## Registry\n- aim: skip — not aiming\n' > .claude/PLAN.md
 plan_is "a plan that marked the registry silences it" ""
+sl_ok "the plan stays out of the gate's scope, so it can live until the PR" test -z "$(bash "$SP" scope 2>&1 | grep PLAN.md)"
+
+newrepo sg_prep_qa
+mkdir -p src; printf 'l1\n' > src/a.ts
+git add -A; git commit -qm base; git branch -q develop; git checkout -qb feat/qa
+QA_MISSING="qa setup missing: no .claude/qa.md, so this ship has no browser check; run /qa-setup"
+qa_is() {  # qa_is <label> <expected qa lines>
+  sl_ok "$1" test "$(bash "$SP" scope 2>&1 | grep '^qa ')" = "$2"
+}
+printf 'l2\n' >> src/a.ts
+qa_is "no screen file changed: no browser check" "qa none"
+printf '<p/>\n' > src/Card.tsx
+qa_is "a changed screen file without qa.md asks for /qa-setup" "$(printf 'qa small\n%s' "$QA_MISSING")"
+printf 'start: npm run dev\n' > .claude/qa.md
+qa_is "with qa.md it is a small check" "qa small"
+printf '1. Add an expense\n' > .claude/qa-flows.md
+qa_is "planned flows make it a ticket check" "qa ticket"
+rm src/Card.tsx
+qa_is "planned flows count even with no screen file" "qa ticket"
+mkdir -p web/.claude; mv .claude/qa.md .claude/qa-flows.md web/.claude/
+qa_is "a project in a subfolder reads its own .claude" "qa none"
+printf '<p/>\n' > web/Card.vue
+sl_ok "and finds its flows there" test "$(CLAUDE_PROJECT_DIR="$PWD/web" bash "$SP" scope 2>&1 | grep '^qa ')" = "qa ticket"
