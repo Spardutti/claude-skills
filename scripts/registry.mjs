@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import {
-  REGISTRY_SUFFIX, addedText, escape, insideLocation, isAllowed, loadRegistry, locationsOf, planMarks, projectFiles, projectRoot, symbolsOf, triggerHits,
+  PLAN_FILE, REGISTRY_SUFFIX, addedText, escape, insideLocation, isAllowed, loadRegistry, locationsOf, planMarks, projectFiles, projectRoot, symbolsOf, triggerHits,
 } from "./registry-lib.mjs";
 import { loadEditRules } from "./text-rules.mjs";
 
@@ -56,7 +56,7 @@ function checkPlan(planPath, stubs) {
 }
 
 function planMissing() {
-  if (entries.length && !planMarks(join(root, "PLAN.md"))?.size) console.log(`registry unplanned — ${entries.length} entries, no marks in PLAN.md`);
+  if (entries.length && !planMarks(join(root, PLAN_FILE))?.size) console.log(`registry unplanned — ${entries.length} entries, no marks in ${PLAN_FILE}`);
 }
 
 function evaluate() {
@@ -136,6 +136,6 @@ else if (mode === "--plan-missing") planMissing();
 else if (mode === "--stale") stale();
 else if (mode === "--eval") evaluate();
 else {
-  console.error("usage: registry.mjs [--names | --plan PLAN.md <stub files…> | --plan-missing | --stale | --eval]");
+  console.error("usage: registry.mjs [--names | --plan .claude/PLAN.md <stub files…> | --plan-missing | --stale | --eval]");
   process.exit(2);
 }
