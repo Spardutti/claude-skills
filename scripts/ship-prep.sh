@@ -50,10 +50,19 @@ skills_report() {  # skills_report <files...>
   done
 }
 
+qa_report() {  # qa_report <files...>
+  local size=none f
+  for f in "$@"; do case "$f" in *.tsx|*.jsx|*.vue|*.svelte|*.html|*.css|*.scss) size=small ;; esac; done
+  [ -f "$PROJECT/.claude/qa-flows.md" ] && size=ticket
+  echo "qa $size"
+  [ "$size" != none ] && [ ! -f "$PROJECT/.claude/qa.md" ] && echo "qa setup missing: no .claude/qa.md, so this ship has no browser check; run /qa-setup"
+  return 0
+}
+
 subagents_on() { load_gauntlet_conf .claude/gauntlet.conf "$HERE/../gauntlet.conf"; [ "$GAUNTLET_SUBAGENTS" = 1 ]; }
 
 scope() {
-  local branch scope base files=() diff f agents=""
+  local branch scope base files=() diff f agents="" PROJECT=$PWD
   subagents_on && agents=1
   cd "$(git rev-parse --show-toplevel)" || stop "cannot find the repo root."
   branch=$(git branch --show-current)
@@ -62,6 +71,7 @@ scope() {
   base=$(printf '%s\n' "$scope" | sed -n '1s/^base //p')
   while IFS=$'\t' read -r f _; do [ -n "$f" ] && files+=("$f"); done < <(printf '%s\n' "$scope" | sed '1d')
   skills_report "${files[@]}"
+  qa_report "${files[@]}"
   if printf '%s\n' "$scope" | grep -q '(new)$' && [ -n "$(node "$HERE/registry.mjs" --plan-missing 2>/dev/null)" ]; then
     echo "plan none: this branch adds files and no /plan-feature marked the registry"
   fi

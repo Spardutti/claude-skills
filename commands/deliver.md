@@ -3,7 +3,8 @@ name: deliver
 description: "Suggest it to the user once a feature or fix is built and reviewed; start it only when the user asks to ship. Unified git delivery pipeline — gate → commit → PR → merge → release. A quality gate runs first and fixes what it finds; run with no argument (or `deliver pr`) to run through PR creation and stop; `deliver release` runs the full pipeline through the GitHub release."
 category: Workflow
 allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Task, Skill
-requires-agents: [gauntlet-skills, gauntlet-gate]
+requires-agents: [gauntlet-skills, gauntlet-gate, qa-runner]
+requires-commands: [qa-setup]
 argument-hint: "[pr | release] [--force to skip the gate]"
 ---
 
@@ -119,6 +120,7 @@ they cost a ship 5 to 8 minutes:
 3. **When the audit and the review are back**, fix what they found, in one pass. Their
    steps end in the ship log by themselves.
 4. **Run the gate script once more**, because those fixes changed files.
+5. **The browser check**, last, on the code that will ship. See below.
 
 **A `gate agent` line** means the user set `GAUNTLET_SUBAGENTS=1`. Then the gate script runs
 in a `gauntlet-gate` agent, and the order changes so it really runs beside the review:
@@ -130,6 +132,7 @@ in a `gauntlet-gate` agent, and the order changes so it really runs beside the r
    review finding in one pass.
 3. **Launch the `gauntlet-gate` agent once more.** Unchanged files keep their result, so this
    run covers only what the fixes touched.
+4. **The browser check**, last, as below.
 
 The agent only runs and reports; you fix every finding. Without the line, run the script yourself as below.
 
@@ -279,6 +282,27 @@ Stop the ship on a confirmed finding that needs a design decision.
 **One round only** — do not review the fixes again. A reviewer re-run on its own fixes
 keeps finding older code, not new bugs. Re-run `ship-gate.sh` if anything changed.
 
+### The browser check — the `qa-runner` agent
+
+Tests prove the code does what its tests say. This proves the screen does what was asked.
+Read the `qa` line from `ship-prep.sh scope`:
+
+- `qa none` → skip it; say so in one line.
+- `qa setup missing: …` → print that line as it is, and continue without it. Never write `qa.md` here.
+- `qa small` or `qa ticket` → launch one `qa-runner` agent. Pass it the size, the request in the
+  user's own words from this chat (ask in one line if the chat does not hold them),
+  `.claude/qa-flows.md` for a ticket, `.claude/qa.md`, and `<out from qa.md>/<branch>` as the folder.
+
+Never pass it the diff, a file name or your view of the change: it tests what was asked, so it
+must not know what was built. Then act on each flow:
+
+- `pass` → nothing.
+- `fail` → fix the code, run the gate script again, then launch the agent again. Stop after **two**
+  rounds and show the user what still fails. A fail that needs a design decision stops the ship.
+- `ask` or `setup broken` → stop and put it to the user.
+
+Log each fail you fixed as a finding with `"by":"qa"`.
+
 ### Result
 
 - **Everything fixed** → say what was fixed in one or two lines, then continue to the first stage. The fixes are part of the commit.
@@ -295,9 +319,7 @@ Precondition: uncommitted changes exist; the current branch is **not** protected
    `*.key`) and added lines for key signatures (`AKIA…`, `-----BEGIN … KEY-----`, `xoxb-…`, bearer
    tokens). Exit 1 → STOP and show the user its lines. It cannot judge a high-entropy string: while
    you read the diff to group it, stop on one.
-2. Delete `PLAN.md` at the repo root if git does not track it — `/plan-feature` left it, and it is
-   never committed. A tracked `PLAN.md` belongs to the project; leave it. Then read
-   `git diff` and `git diff --staged` to group the work.
+2. Read `git diff` and `git diff --staged` to group the work.
 3. Group changes into **logical units of work**. Stage each group's files **explicitly** — never `git add .` / `git add -A`.
 4. Commit each group: `type(scope): imperative description`. Types: `feat` `fix` `refactor` `docs` `style` `test` `chore` `perf` `ci` `build` `revert`. Breaking change → `type!:` + a `BREAKING CHANGE:` footer.
 5. Show a summary — branch name and the commits created.
@@ -319,12 +341,13 @@ gh pr create --base <base> --title '<conventional title, ≤70 chars>' --body-fi
 
 - **Summary** — 1-3 bullets. What a person hit, and what they see now. Name the screen, the button, the report. Not the mechanism.
 - **Changes** — one line per change, at most 8. A reason only where a reviewer would push back, and then one sentence. No paragraphs, no file tables.
-- **Test plan** — numbered manual steps first: the page, the action, what you see. Then the commands that ran, with their counts. Every line a checkbox.
+- **Test plan** — numbered manual steps first: the page, the action, what you see. Then one line per browser-check flow with its result. Then the commands that ran, with their counts. Every line a checkbox.
 - **Ship gate** — one line. `clean`, or `forced — <what remains, in plain words>`. The finding list goes in a PR comment.
 
 No other sections — no Review notes, Related, Decisions, Verification, Background. No tooling words a teammate would not know: say "a test gap the mutation tool found", not "a surviving mutant". A body that needs a sentence over 25 words is explaining, not describing — cut it.
 
-5. Run `node .claude/hooks/ship-log.mjs pr <number>` (in a worktree: `CLAUDE_PROJECT_DIR=<worktree> node …`), then show the PR URL.
+5. Delete `.claude/PLAN.md` and `.claude/qa-flows.md` if they exist: they belong to this PR.
+6. Run `node .claude/hooks/ship-log.mjs pr <number>` (in a worktree: `CLAUDE_PROJECT_DIR=<worktree> node …`), then show the PR URL.
 
 ## Stage: merge
 
@@ -401,7 +424,7 @@ run from the main folder, it logs to the main folder's branch and splits the shi
 - `ship-prep.sh scope` logs `step audit start` and `step review start`; each finished audit and review logs its own end.
 - `finding '<json>'` once for every finding you fixed, refuted or left, from any check:
   `{"by":"review","what":"<one line>","file":"<path>","verdict":"confirmed","fixed":true}`.
-  `by` is `mutation`, `length`, `structure`, `audit:<skill>` or `review`. `verdict` is
+  `by` is `mutation`, `length`, `structure`, `audit:<skill>`, `review` or `qa`. `verdict` is
   `confirmed` (a test or the gate proved it), `refuted` (a test showed it is not a bug, or
   you disagree with an audit point, with the reason in `"note"`), `unconfirmed` (no test can
   show it) or `skipped` (sorted out before testing, with `"note":"<kind> — <reason>"`).
@@ -434,6 +457,7 @@ run from the main folder, it logs to the main folder's branch and splits the shi
 - NEVER change code for a review finding before a test shows the bug; a finding no test can show is listed, not fixed.
 - ALWAYS sort review findings before testing: decided, old code, cost, out of scope and tooling are listed as skipped, never tested. Not sure it fits → test it.
 - ALWAYS log every finding once, with its verdict, the moment you settle it, and close the log with `pr` or `end`. The calls do nothing when the log is off.
+- ALWAYS run the browser check last when the scope prints `qa small` or `qa ticket`, and NEVER tell the `qa-runner` agent what was built — only what was asked.
 - ALWAYS run `diary-check.mjs` at the end of every run, `--mark` before asking, and hand a picked repeat to `/add-rule`; NEVER write a rule in `/deliver`.
 - ALWAYS use conventional commits, imperative mood, atomic per logical unit.
 - ALWAYS detect main/dev branches and the PR base automatically; apply 0.x semver rules for pre-1.0 projects.
