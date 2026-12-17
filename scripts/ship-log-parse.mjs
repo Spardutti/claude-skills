@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseLine, readLines } from "./diary-lib.mjs";
-import { planMarks } from "./registry-lib.mjs";
+import { PLAN_FILE, planMarks } from "./registry-lib.mjs";
 
 const PROJECT = /^ {2}(\S.*?) (stryker|mutmut|config)(?: \((\d+)s\))? — (.*)$/;
 const SURVIVOR = /^ {6}\[(Survived|NoCoverage)\] (\S+)\s+(\S+)$/;
@@ -105,7 +105,7 @@ export function prSize(base, testRe, sourceExt) {
 }
 
 export function planRegistry(root) {
-  const marks = planMarks(join(root, "PLAN.md"));
+  const marks = planMarks(join(root, PLAN_FILE));
   return marks?.size ? Object.fromEntries(marks) : null;
 }
 

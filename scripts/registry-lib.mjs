@@ -62,6 +62,8 @@ export function symbolsOf(extendBy = "") {
   return [...new Set([...ticked, ...shaped])];
 }
 
+export const PLAN_FILE = ".claude/PLAN.md";
+
 export function planMarks(planPath) {
   const text = existsSync(planPath) ? readFileSync(planPath, "utf8") : null;
   if (text === null) return null;
