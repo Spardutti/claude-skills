@@ -62,3 +62,34 @@ OUT=$(node "$HERE/harvest-rules.mjs" "$HV")
 N=$((N+1))
 if [ "$(printf '%s\n' "$OUT" | grep -E '^[a-z0-9]' | cut -d'(' -f1)" = "$(printf 'brand-new \n1 rule')" ] && [[ "$OUT" == *"2 repo(s)"* ]]; then PASS=$((PASS+1)); echo "  ok   harvest lists only new shared rules, grouped across repos"
 else FAIL=$((FAIL+1)); echo "  FAIL harvest lists only new shared rules, grouped across repos — $OUT"; fi
+
+echo "shipped shared rules"
+OUT=$(node --input-type=module -e "
+import { brokenRules } from '$HERE/text-rules.mjs';
+import { readdirSync, readFileSync } from 'node:fs';
+const D = '$HERE/../rules/', rules = readdirSync(D).flatMap((f) => JSON.parse(readFileSync(D + f)).text);
+const say = (ok, label) => console.log((ok ? 'PASS ' : 'FAIL ') + label);
+const broken = brokenRules(rules);
+say(broken.length === 0, 'every shipped text rule catches its bad example and passes its good one ' + broken.join('; '));
+const hits = (id, line) => new RegExp(rules.find((r) => r.id === id).pattern).test(line);
+const cases = [
+  ['error-hides-loaded-data', 'if (board.isError) return <LoadError what=\"x\" />;', true],
+  ['error-hides-loaded-data', '{consent.isError && <p role=\"alert\">Try again</p>}', false],
+  ['error-hides-loaded-data', '<DocGrid docs={list.isError ? [] : list.data} />', true],
+  ['error-hides-loaded-data', '{board.isError && !board.data && <LoadError what=\"x\" />}', false],
+  ['error-hides-loaded-data', ') : tickets.isError && !tickets.data ? (', false],
+  ['no-mock-own-module', 'vi.mock(\"@/stores/session.ts\", () => ({', true],
+  ['no-mock-own-module', 'jest.mock(\"../api/client\")', true],
+  ['no-mock-own-module', 'vi.mock(\"@tanstack/react-router\")', false],
+  ['no-hardcoded-localhost', 'url: \"http://localhost:7879/auth/signup\",', true],
+  ['no-hardcoded-localhost', 'url: \"/auth/signup\",', false],
+];
+for (const [id, line, want] of cases) say(hits(id, line) === want, id + (want ? ' flags ' : ' passes ') + line);
+" 2>&1)
+while IFS= read -r line; do
+  N=$((N+1))
+  case "$line" in
+    "PASS "*) PASS=$((PASS+1)); printf '  ok   %s\n' "${line#PASS }" ;;
+    *) FAIL=$((FAIL+1)); printf '  FAIL %s\n' "${line#FAIL }" ;;
+  esac
+done <<< "$OUT"

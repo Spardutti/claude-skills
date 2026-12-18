@@ -56,6 +56,22 @@
       "message": "Cast a test fixture with `as never` (or build a typed one), not `as any`.",
       "bad": "vi.mocked(getSessionUser).mockResolvedValue(mockUser as any)",
       "good": "vi.mocked(getSessionUser).mockResolvedValue({ id: \"u1\" } as never)"
+    },
+    {
+      "id": "no-mock-own-module",
+      "files": "\\.(test|spec)\\.[jt]sx?$",
+      "pattern": "\\b(?:vi|jest)\\.mock\\(\\s*[\\\"'`](?:@/|~/|\\.{1,2}/)",
+      "message": "This mocks the app's own module, so the test never checks what that code really does (the field names it sends, the errors it maps). Stub fetch or the network edge instead and run our code for real.",
+      "bad": "vi.mock(\"@/lib/auth.ts\", async (importOriginal) => ({",
+      "good": "vi.mock(\"posthog-js\", () => ({ default: { capture: vi.fn() } }));"
+    },
+    {
+      "id": "no-hardcoded-localhost",
+      "files": "\\.(test|spec)\\.[jt]sx?$|(^|/)test_[^/]*\\.py$|_test\\.py$",
+      "pattern": "https?://(?:localhost|127\\.0\\.0\\.1):\\d+",
+      "message": "This test breaks when the port or base URL changes. Build the URL from the app's own config or helper, or assert only the path.",
+      "bad": "      \"http://localhost:7879/auth/signup\",",
+      "good": "      expect.stringContaining(\"/auth/signup\"),"
     }
   ],
   "lessons": [
