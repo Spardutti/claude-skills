@@ -59,4 +59,11 @@ jobs:
       - run: node scripts/validate-skills.mjs
       - run: bash scripts/gauntlet-selftest.sh
 
-      - run: npm publish ./cli --access public
+      # npm refuses a pre-release without --tag; beta keeps `latest` on the last stable version.
+      - name: Publish, a pre-release under the beta tag
+        run: |
+          PKG=$(node -p "require('./cli/package.json').version")
+          case "$PKG" in
+            *-*) npm publish ./cli --access public --tag beta ;;
+            *) npm publish ./cli --access public ;;
+          esac
