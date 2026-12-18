@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { brokenRules, loadEditRules, projectFiles, textFindings } from "./text-rules.mjs";
 import { forget, mergeBaseline, readBaseline, writeBaseline } from "./ratchet-baseline.mjs";
 import { pickLinter } from "./lint-runners.mjs";
+import { RULES } from "./lint-rules.mjs";
 import { BARREL_IMPORT, WEAK_ASSERTS, checklist } from "./test-checks.mjs";
 
 const ROOT = realpathSync(process.cwd());
@@ -15,29 +16,10 @@ const SELF = relative(ROOT, fileURLToPath(import.meta.url));
 let TEXT = [];
 let LESSONS = [];
 
-const isTest = (f) => /\.(test|spec)\.|(^|\/)(test|tests|__tests__)\//.test(f);
-
-// A test's describe() callback is one long function by design, and React
-// components are left unannotated by convention, so each rule names its files.
-const RULES = [
-  {
-    id: "max-lines-per-function",
-    skill: "code-structure",
-    config: ["error", { max: 30, skipBlankLines: true, skipComments: true }],
-    applies: (f) => /\.(m?js|jsx|ts|tsx)$/.test(f) && !isTest(f),
-  },
-  {
-    id: "@typescript-eslint/explicit-module-boundary-types",
-    skill: "code-structure",
-    config: "error",
-    applies: (f) => /\.ts$/.test(f) && !isTest(f),
-  },
-];
-
 // skills/ is where this repo keeps the skills it ships; a consumer has them under .claude/skills/.
 const hasSkill = (name) =>
   existsSync(resolve(ROOT, ".claude/skills", name, "SKILL.md")) || existsSync(resolve(ROOT, "skills", name, "SKILL.md"));
-const LINT = RULES.filter((r) => hasSkill(r.skill));
+const LINT = RULES.filter((r) => r.skills.some(hasSkill));
 
 function lintFindings(found) {
   return found.filter((f) => RULES.find((r) => r.id === f.rule)?.applies(f.rel));

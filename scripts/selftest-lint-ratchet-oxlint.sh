@@ -4,7 +4,7 @@
 echo "the lint ratchet on oxlint"
 OX="$TMP/ox"; rm -rf "$OX"; mkdir -p "$OX/scripts" "$OX/node_modules/.bin" "$OX/src" "$OX/tmp"
 for k in code-structure; do mkdir -p "$OX/.claude/skills/$k"; echo x > "$OX/.claude/skills/$k/SKILL.md"; done
-cp "$HERE/lint-ratchet.mjs" "$HERE/lint-runners.mjs" "$HERE/text-rules.mjs" "$HERE/test-checks.mjs" "$HERE/ratchet-baseline.mjs" "$OX/scripts/"
+cp "$HERE/lint-ratchet.mjs" "$HERE/lint-runners.mjs" "$HERE/lint-rules.mjs" "$HERE/text-rules.mjs" "$HERE/test-checks.mjs" "$HERE/ratchet-baseline.mjs" "$OX/scripts/"
 cat > "$OX/oxlint.stub" <<STUB
 #!/bin/sh
 : > "$OX/args.log"
@@ -19,8 +19,9 @@ chmod +x "$OX/oxlint.stub" "$OX/eslint.stub"
 ox_use() { rm -f "$OX/node_modules/.bin/"*; for t in "$@"; do cp "$OX/$t.stub" "$OX/node_modules/.bin/$t"; done; }
 ox_use oxlint
 MAXL='"max-lines-per-function":["error",{"max":30,"skipBlankLines":true,"skipComments":true}]'
-CFG_TS="{\"plugins\":[\"typescript\"],\"categories\":{\"correctness\":\"off\"},\"rules\":{$MAXL,\"typescript/explicit-module-boundary-types\":\"error\"}}"
-CFG_TSX="{\"plugins\":[\"typescript\"],\"categories\":{\"correctness\":\"off\"},\"rules\":{$MAXL}}"
+SHAPE='"max-params":["error",{"max":4}],"max-depth":["error",{"max":3}],"complexity":["error",{"max":10}]'
+CFG_TS="{\"plugins\":[\"typescript\"],\"categories\":{\"correctness\":\"off\"},\"rules\":{$MAXL,\"typescript/explicit-module-boundary-types\":\"error\",$SHAPE}}"
+CFG_TSX="{\"plugins\":[\"typescript\"],\"categories\":{\"correctness\":\"off\"},\"rules\":{$MAXL,$SHAPE}}"
 
 ox() {  # ox <file> <max-lines hits> [return-type hits] [no-debugger hits]
   local d="" i
@@ -80,7 +81,7 @@ printf '# rules: max-lines-per-function @typescript-eslint/explicit-module-bound
 ox src/a.ts 2
 lr "ESLint-counted debt does not block an oxlint count" 0 "max-lines-per-function has no baseline yet" --file src/a.ts
 lr "--baseline-new re-counts the lint debt with oxlint" 0 "Re-counting lint debt with oxlint; ESLint counted it before." --baseline-new
-ox_same "the re-count replaces ESLint's numbers, not keeps the lower" "$(printf '%s\n' '# rules: @typescript-eslint/explicit-module-boundary-types max-lines-per-function' '# linter: oxlint' '2 max-lines-per-function src/a.ts')" "$(cat "$OX/.lint-baseline")"
+ox_same "the re-count replaces ESLint's numbers, not keeps the lower" "$(printf '%s\n' '# rules: @typescript-eslint/explicit-module-boundary-types complexity max-depth max-lines-per-function max-params' '# linter: oxlint' '2 max-lines-per-function src/a.ts')" "$(cat "$OX/.lint-baseline")"
 ox src/a.ts 3
 lr "after the re-count, growth blocks again" 1 "3 × max-lines-per-function, was 2" --file src/a.ts
 

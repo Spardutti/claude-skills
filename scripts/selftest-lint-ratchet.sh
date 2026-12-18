@@ -5,12 +5,13 @@ echo "the lint ratchet"
 LR="$TMP/lr"; rm -rf "$LR"; mkdir -p "$LR/scripts" "$LR/node_modules/.bin" "$LR/src"
 for k in code-structure; do mkdir -p "$LR/.claude/skills/$k"; echo x > "$LR/.claude/skills/$k/SKILL.md"; done
 printf '# rules: max-lines-per-function @typescript-eslint/explicit-module-boundary-types\n' > "$LR/.lint-baseline"
-cp "$HERE/lint-ratchet.mjs" "$HERE/lint-runners.mjs" "$HERE/text-rules.mjs" "$HERE/test-checks.mjs" "$HERE/ratchet-baseline.mjs" "$HERE/edit-check.sh" "$HERE/gate-config.sh" "$LR/scripts/"
+cp "$HERE/lint-ratchet.mjs" "$HERE/lint-runners.mjs" "$HERE/lint-rules.mjs" "$HERE/text-rules.mjs" "$HERE/test-checks.mjs" "$HERE/ratchet-baseline.mjs" "$HERE/edit-check.sh" "$HERE/gate-config.sh" "$LR/scripts/"
 printf '#!/bin/sh\nfor a in "$@"; do printf "arg[%%s]\\n" "$a"; done > "%s/args.log"\ncat "%s/eslint.json"\n' \
   "$LR" "$LR" > "$LR/node_modules/.bin/eslint"
 chmod +x "$LR/node_modules/.bin/eslint"
 MAXL='{"max-lines-per-function":["error",{"max":30,"skipBlankLines":true,"skipComments":true}]}'
 TYPES='{"@typescript-eslint/explicit-module-boundary-types":"error"}'
+PARAMS='{"max-params":["error",{"max":4}]}'; DEPTH='{"max-depth":["error",{"max":3}]}'; CPLX='{"complexity":["error",{"max":10}]}'
 
 lint() {  # lint <file> <max-lines hits> [other-rule hits]
   local msgs="" i
@@ -37,17 +38,17 @@ args_are() {  # args_are <label> <expected arg list>
 
 lint src/a.ts 1 2
 lr "a new long function is blocked, other rules ignored" 1 "src/a.ts:11  too long" --file src/a.ts
-args_are "a .ts file gets both rules, and only that file" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" --rule "$TYPES" src/a.ts)"
+args_are "a .ts file gets both rules, and only that file" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" --rule "$TYPES" --rule "$PARAMS" --rule "$DEPTH" --rule "$CPLX" src/a.ts)"
 lint src/b.tsx 0
 lr "a .tsx file passes when clean" 0 "" --file src/b.tsx
-args_are "a .tsx file gets no return-type rule" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" src/b.tsx)"
+args_are "a .tsx file gets no return-type rule" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" --rule "$PARAMS" --rule "$DEPTH" --rule "$CPLX" src/b.tsx)"
 rm -f "$LR/args.log"
 lr "a test file is not linted" 0 "" --file src/a.test.ts
 args_are "eslint never runs for a test file" ""
 
 lint src/a.ts 1; rm -f "$LR/.lint-baseline"
 lr "--baseline records the debt" 0 "1 rule/file pair(s)" --baseline
-args_are "--baseline lints the whole project" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" --rule "$TYPES" .)"
+args_are "--baseline lints the whole project" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" --rule "$TYPES" --rule "$PARAMS" --rule "$DEPTH" --rule "$CPLX" .)"
 lr "recorded debt passes, with a note to fix it" 0 "NOTE — src/a.ts has 1 old" --file src/a.ts
 git -C "$LR" init -q; git -C "$LR" -c user.email=t@t.t -c user.name=t commit -qm base --allow-empty
 seq 20 > "$LR/src/a.ts"; git -C "$LR" add src/a.ts; git -C "$LR" -c user.email=t@t.t -c user.name=t commit -qm a
@@ -65,6 +66,18 @@ mv "$LR/.claude/skills/code-structure" "$LR/cs.off"; rm -f "$LR/args.log"
 lr "without code-structure, eslint is not run" 0 "" --file src/a.ts
 args_are "no eslint call at all" ""
 mv "$LR/cs.off" "$LR/.claude/skills/code-structure"
+ALERT='{"no-alert":"error"}'; CONSOLE='{"no-console":"error"}'
+RADIX='{"no-restricted-imports":["error",{"patterns":[{"group":["@radix-ui/*","radix-ui"],"message":"Build on Base UI through components/ui/."}]}]}'
+mkdir -p "$LR/.claude/skills/backend"; echo x > "$LR/.claude/skills/backend/SKILL.md"; lint src/b.tsx 0
+lr "a backend project lints a clean file" 0 "" --file src/b.tsx
+args_are "backend adds only no-console" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" --rule "$PARAMS" --rule "$DEPTH" --rule "$CPLX" --rule "$CONSOLE" src/b.tsx)"
+mv "$LR/.claude/skills/backend" "$LR/.claude/skills/frontend"
+lr "a frontend project lints a clean file" 0 "" --file src/b.tsx
+args_are "frontend adds no-alert, no-console and the Radix ban" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" --rule "$PARAMS" --rule "$DEPTH" --rule "$CPLX" --rule "$ALERT" --rule "$CONSOLE" --rule "$RADIX" src/b.tsx)"
+rm -f "$LR/args.log"
+lr "a frontend test file is not linted" 0 "" --file src/b.test.tsx
+args_are "no eslint call for it" ""
+rm -rf "$LR/.claude/skills/frontend"
 echo "not json" > "$LR/eslint.json"
 lr "a broken eslint blocks nothing" 0 "" --file src/a.ts
 
@@ -73,8 +86,8 @@ printf '#!/bin/sh\ncase "$*" in *@typescript-eslint*) echo "could not find plugi
 chmod +x "$LR/node_modules/.bin/eslint"
 lint src/d.ts 1
 lr "without the TypeScript plugin, the core rule still runs" 1 "src/d.ts:11  too long" --file src/d.ts
-args_are "the retry drops only the plugin rule" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" src/d.ts)"
-cp "$LR/.lint-baseline" "$LR/lb.keep"; printf '# rules: max-lines-per-function\n' > "$LR/.lint-baseline"; rm -f "$LR/args.log"
+args_are "the retry drops only the plugin rule" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" --rule "$PARAMS" --rule "$DEPTH" --rule "$CPLX" src/d.ts)"
+cp "$LR/.lint-baseline" "$LR/lb.keep"; printf '# rules: max-lines-per-function max-params max-depth complexity\n' > "$LR/.lint-baseline"; rm -f "$LR/args.log"
 lr "--baseline-new says when the plugin rule cannot run" 0 "could not run @typescript-eslint/explicit-module-boundary-types" --baseline-new
 args_are "with only the plugin rule new, no retry lints the whole repo" ""
 mv "$LR/lb.keep" "$LR/.lint-baseline"

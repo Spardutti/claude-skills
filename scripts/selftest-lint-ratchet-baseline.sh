@@ -15,7 +15,7 @@ printf '# rules: no-file-header\n' > "$LB/.lint-baseline"
 printf '[{"filePath":"%s/src/u.ts","messages":[{"ruleId":"max-lines-per-function","line":3,"message":"too long"}]}]' "$LB" > "$LR/eslint.json"
 lb "a rule with no baseline yet only notes, never blocks" 0 "max-lines-per-function has no baseline yet" --file src/u.ts
 
-printf '# rules: max-lines-per-function\n2 max-lines-per-function src/a.ts\n' > "$LB/.lint-baseline"
+printf '# rules: max-lines-per-function max-params max-depth complexity\n2 max-lines-per-function src/a.ts\n' > "$LB/.lint-baseline"
 printf '[{"filePath":"%s/src/a.ts","messages":[{"ruleId":"max-lines-per-function","line":3,"message":"m"}]},{"filePath":"%s/src/new.ts","messages":[{"ruleId":"max-lines-per-function","line":3,"message":"m"}]}]' "$LB" "$LB" > "$LR/eslint.json"
 lb "--baseline on a known rule runs" 0 "baseline written" --baseline max-lines-per-function
 N=$((N+1))
@@ -31,7 +31,7 @@ lb "--baseline-new with every rule known does nothing" 0 "" --baseline-new
 args_are "--baseline-new never runs eslint for known rules" ""
 N=$((N+1))
 case "$(head -1 "$LB/.lint-baseline")" in
-  "# rules: @typescript-eslint/explicit-module-boundary-types max-lines-per-function") PASS=$((PASS+1)); echo "  ok   the header lists every rule baselined so far" ;;
+  "# rules: @typescript-eslint/explicit-module-boundary-types complexity max-depth max-lines-per-function max-params") PASS=$((PASS+1)); echo "  ok   the header lists every rule baselined so far" ;;
   *) FAIL=$((FAIL+1)); echo "  FAIL the header lists every rule baselined so far — $(head -1 "$LB/.lint-baseline")" ;;
 esac
 
