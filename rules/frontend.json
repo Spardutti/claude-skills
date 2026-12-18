@@ -40,6 +40,14 @@
       "message": "An error toast with a fixed message hides the server's reason. Show the reason from the error, with fixed text only as the fallback.",
       "bad": "        message: \"Failed to update the order. Please try again.\",",
       "good": "  toast({ title: 'Could not retry', message: errorMessage(error, 'The retry did not start.'), type: 'error' })"
+    },
+    {
+      "id": "error-hides-loaded-data",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.tsx$",
+      "pattern": "if\\s*\\(\\s*(?:\\w+\\.)*isError\\s*\\)\\s*\\{?\\s*return\\b|(?:\\w+\\.)*isError\\s*\\?\\s*\\[\\]",
+      "message": "A failed background refresh sets isError while the old data is still there, so this hides a list that loaded fine. Check the data too: `if (q.isError && !q.data)`. Fine only if this query never has cached data.",
+      "bad": "  if (board.isError) return <LoadError what=\"your projects\" />;",
+      "good": "  if (board.isError && !board.data) return <LoadError what=\"your projects\" />;"
     }
   ],
   "lessons": [
