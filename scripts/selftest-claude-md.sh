@@ -15,6 +15,7 @@ md_has() {  # md_has <label> <count> <fixed string>
 }
 md_has "the tooling block is written once, even on a rerun" 1 "<!-- claude-skills:tooling:start -->"
 md_has "it says a sync never touches the user's own skill"   1 'A sync never touches it.'
+md_has "it says to load the testing skill before a test"     1 "Before you write or change a test, load \`testing-best-practices\`"
 md_has "it names GAUNTLET_BASE"                             1 'GAUNTLET_BASE'
 md_has "the user's own text survives"                        1 "Keep this."
 md_has "it says the Stop hook runs the tests, so Claude need not"  1 "The Stop hook runs the changed files' tests when you end your turn"
