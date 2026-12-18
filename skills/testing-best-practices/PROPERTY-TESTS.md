@@ -35,8 +35,8 @@ test("escapes commas", () => {
 
 ```ts
 // GOOD — every string, including the quote-only ones nobody writes by hand
-test("escape round trip", () => {
-  fc.assert(fc.property(fc.string(), (s) => {
+test("escape round trip", async () => {
+  await fc.assert(fc.property(fc.string(), (s) => {
     expect(unescapeField(escapeField(s))).toBe(s);
   }));
 });
@@ -71,8 +71,9 @@ type" kill more mutants per line than clever ones.
 
 ## fast-check — JS/TS
 
-`fast-check` with `fc.assert` inside a plain Vitest `test`. Default is 100 inputs
-per property.
+`fast-check` 5 with `await fc.assert` inside an `async` Vitest `test`. Default is 100
+inputs per property. `fc.property` takes sync and async predicates alike; `fc.asyncProperty`
+is the v4 spelling.
 
 ### Fix The Seed Or Stryker Lies
 
@@ -109,8 +110,8 @@ test.prop([fc.string()])("escape round trip", (s) => { /* … */ });
 
 ```ts
 // GOOD — either plain fc.assert, or test.prop with the setup file above loaded
-test("escape round trip", () => {
-  fc.assert(fc.property(fc.string(), (s) => { /* … */ }));
+test("escape round trip", async () => {
+  await fc.assert(fc.property(fc.string(), (s) => { /* … */ }));
 });
 ```
 
@@ -131,7 +132,7 @@ Counterexample: ["\""]
 ```
 
 ```ts
-fc.assert(fc.property(fc.string(), check), { seed: -1976533768, path: "2:0:1", endOnFailure: true });
+await fc.assert(fc.property(fc.string(), check), { seed: -1976533768, path: "2:0:1", endOnFailure: true });
 ```
 
 ## Hypothesis — Python
@@ -180,7 +181,7 @@ def test_escape_round_trip(s): ...
 
 ```ts
 // GOOD
-fc.assert(fc.property(fc.string(), check), { examples: [['"']] });
+await fc.assert(fc.property(fc.string(), check), { examples: [['"']] });
 ```
 
 ## Traps
@@ -221,6 +222,7 @@ you change the code.
 - Never lower the input count below the default 100 to save time; a fixed seed keeps a weak run weak.
 - Always pin a shrunk failure as an explicit example (`@example`, `examples:`).
 - Never re-implement the code under test inside the property; assert a rule it must obey.
+- Always `await fc.assert(...)`, even for a sync predicate, or a failure is never reported.
 - Never wrap a property's assertion in `try`/`except` or `try`/`catch`.
 - Always generate valid input directly instead of filtering it with `fc.pre` or `assume`.
 - Always keep `.hypothesis/` in `.gitignore`.
