@@ -45,24 +45,9 @@
   ],
   "lessons": [
     {
-      "id": "comment-budget",
-      "files": "\\.(ts|tsx|js|jsx|mjs|py|sh|rs|lua|gd)$",
-      "message": "Keep comments under 5% of the file's lines and make each say why, in at most 2 lines; none inside a function body unless it marks a trap, a workaround or an odd constant. When you change code, fix or drop the comments near it that no longer hold."
-    },
-    {
       "id": "clean-up-after-removal",
       "files": "^(?!.*\\.(test|spec)\\.).*\\.(ts|tsx|js|jsx|mjs|py)$",
       "message": "When you remove or change a function, route, field or flag, grep its name: delete what nothing calls any more (and its tests), and fix every comment, doc, README line or example that still describes the old behavior."
-    },
-    {
-      "id": "no-single-use-helper",
-      "files": "^(?!.*\\.(test|spec)\\.).*\\.(ts|tsx|js|jsx|mjs|py)$",
-      "message": "Don't extract a helper with one caller; inline it, unless it keeps the caller under the size limit or does a different level of work than the caller."
-    },
-    {
-      "id": "no-flag-on-shared-helper",
-      "files": "^(?!.*\\.(test|spec)\\.).*\\.(ts|tsx|js|jsx|mjs|py)$",
-      "message": "Never add a true/false or mode argument so one more caller fits a shared helper or component; write a second one with its own name."
     },
     {
       "id": "reuse-before-writing",
