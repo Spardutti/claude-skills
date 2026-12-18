@@ -190,7 +190,7 @@ Every install writes a manifest at `.claude/.claude-skills.json` recording what 
 - **Keep what you have ticked** — re-running doubles as an update screen: your stacks come back ticked, and **Change the list** adds or removes single items.
 - **Detect stale items** — skills/commands renamed or removed from the catalog upstream are flagged, and the CLI offers to delete them.
 - **Never touch what it didn't install** — the manifest is the CLI's own record; hand-written skills are invisible to it and always safe.
-- **Keep your own skills** — list a hand-written skill under `"custom"` (`"custom": ["brand"]`). The CLI keeps `"custom"` as written and never deletes those skills. Never add your own skill to `"skills"`: a sync deletes anything there that is not in the catalog.
+- **Keep your own skills** — a hand-written skill in `.claude/skills/` is never touched. Never add it to `"skills"` in the manifest: a sync deletes anything there that is not in the catalog.
 
 ```bash
 npx @spardutti/claude-skills --sync

@@ -13,7 +13,7 @@ const TOOLING_BODY = `## Claude Skills Tooling
 
 The hooks and skills in \`.claude/\` come from \`@spardutti/claude-skills\`. Facts you need when working with them:
 
-- **Your own skill:** write \`.claude/skills/<name>/SKILL.md\` with \`name\` and \`description\`, then add \`<name>\` to \`"custom"\` in \`.claude/.claude-skills.json\`. Never add it to \`"skills"\`: a sync deletes anything there that is not in the catalog.
+- **Your own skill:** write \`.claude/skills/<name>/SKILL.md\` with \`name\` and \`description\`. A sync never touches it. Never list it in \`.claude/.claude-skills.json\`: a sync deletes anything there that is not in the catalog.
 - **Hook settings** live in \`.claude/gauntlet.conf\` (shell syntax): \`GAUNTLET_TEST\`, \`GAUNTLET_TYPECHECK\`, \`GAUNTLET_BASE\` (the trunk branch, if not develop/dev/main), \`GAUNTLET_MAX_LINES\`, \`GAUNTLET_KIND_FOLDERS\`, \`GAUNTLET_LAYOUT\`, \`GAUNTLET_IGNORE_FILES\`, \`GAUNTLET_OFF=1\`.
 - **Shipping:** open, merge or release a PR only through the \`/deliver\` command; load it every time, even when you remember the steps. Never run \`ship-gate.sh\` with \`--force\` or \`--baseline\` unless the user asks.
 - **Tests:** The Stop hook runs the changed files' tests when you end your turn. Don't run them yourself to check; run one test file only to see a new test fail first.
