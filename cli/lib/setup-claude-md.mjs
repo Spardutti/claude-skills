@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 
 const SKILL_BODY = `## Skills
 
-Before you write code, load each skill in \`.claude/skills/\` whose description fits the files you will touch. They hold this team's house style; follow them over your defaults.`;
+Before you write code, load each skill in \`.claude/skills/\` whose description fits the files you will touch. They hold this team's house style; follow them over your defaults. Before you write or change a test, load \`testing-best-practices\`, even when another skill is already loaded.`;
 
 const FILE_SIZE_BODY = `## File Size Enforcement
 
