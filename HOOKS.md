@@ -308,9 +308,9 @@ out).
 After every Write or Edit, `edit-check.sh` checks the one file that changed:
 
 - **Length** — over `GAUNTLET_MAX_LINES` (200), the same rule the ship gate uses.
-- **Function length and return types** — through the project's ESLint, only when
-  `code-structure` is installed. Test files skip the
-  30-line rule; `.tsx` skips return types.
+- **Lint rules** — through the project's oxlint or ESLint. `code-structure` brings function
+  length, return types, 4 parameters, 3 levels of nesting and complexity 10; `frontend` brings
+  `no-alert` and a Radix import ban; `frontend` or `backend` brings `no-console`. Test files skip them.
 - **Your own rules** — `.edit-rules.json` at the repo root, written by `/add-rule`.
 
 A new problem blocks the edit and Claude fixes it on the spot. Code that broke a

@@ -14,6 +14,7 @@ lk "editing the home gauntlet.conf is blocked"     '{"file_path":"/home/u/.claud
 lk "editing .line-limit-baseline is blocked"       '{"file_path":"/r/.line-limit-baseline"}' 2
 lk "editing .lint-baseline is blocked"             '{"file_path":"/r/apps/web/.lint-baseline"}' 2
 lk "editing .mutmut-baseline is blocked"           '{"file_path":"/r/.mutmut-baseline"}' 2
+lk "editing dependency-cruiser's debt is blocked"  '{"file_path":"/r/web/.dependency-cruiser-known-violations.json"}' 2
 lk "editing an ordinary file passes"               '{"file_path":"/r/src/app.ts"}' 0
 lk "a file that only starts with a locked name passes" '{"file_path":"/r/.lint-baseline.md"}' 0
 lk "a shell redirect into a baseline is blocked"   '{"command":"echo 999 src/a.ts >> .line-limit-baseline"}' 2

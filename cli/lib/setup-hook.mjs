@@ -47,7 +47,7 @@ const GATE_CONFIG_FILENAME = "gate-config.sh";
 const SHIP_GATE_PROJECTS_FILENAME = "ship-gate-projects.sh";
 const SHIP_GATE_STRUCTURE_FILENAME = "ship-gate-structure.sh";
 const SHIP_GATE_FILES_FILENAME = "ship-gate-files.sh";
-const SHIP_GATE_HELPER_FILENAMES = ["ship-gate-mutmut.sh", "ship-gate-agents.sh"];
+const SHIP_GATE_HELPER_FILENAMES = ["ship-gate-mutmut.sh", "ship-gate-agents.sh", "ship-gate-deps.sh", "depcruise.cjs"];
 const SHIP_GATE_HOOK_FILENAME = "ship-gate-hook.sh";
 const VERSION_CHECK_FILENAME = "version-check.sh";
 const SKILL_FLAGS_FILENAME = "skill-flags-record.sh";
@@ -57,7 +57,7 @@ const BASH_CHECK_FILENAME = "bash-check.sh";
 const LOCK_CHECK_FILENAME = "lock-check.sh";
 const LINE_LIMIT_FILENAME = "line-limit.sh";
 const LINT_RATCHET_FILENAME = "lint-ratchet.mjs";
-const LINT_RUNNERS_FILENAME = "lint-runners.mjs";
+const LINT_HELPER_FILENAMES = ["lint-runners.mjs", "lint-rules.mjs"];
 const TEXT_RULES_FILENAME = "text-rules.mjs";
 const TEST_CHECKS_FILENAME = "test-checks.mjs";
 const BARREL_CHECK_FILENAME = "barrel-check.mjs";
@@ -158,7 +158,7 @@ export async function setupHook(targetDir = process.cwd()) {
     LOCK_CHECK_FILENAME,
     LINE_LIMIT_FILENAME,
     LINT_RATCHET_FILENAME,
-    LINT_RUNNERS_FILENAME,
+    ...LINT_HELPER_FILENAMES,
     TEXT_RULES_FILENAME,
     TEST_CHECKS_FILENAME,
     BARREL_CHECK_FILENAME,

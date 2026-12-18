@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 INPUT=$(cat)
-LOCKED='(\.claude/gauntlet\.conf|\.line-limit-baseline|\.lint-baseline|\.mutmut-baseline)'
+LOCKED='(\.claude/gauntlet\.conf|\.line-limit-baseline|\.lint-baseline|\.mutmut-baseline|\.dependency-cruiser-known-violations\.json)'
 
 deny() {
   printf 'LOCKED — %s sets the gate'"'"'s own rules. Never change it to get past a check: fix the code.\nIf the rule itself is wrong, tell the user why. They change this file by hand.\n' "$1" >&2
