@@ -1,7 +1,7 @@
 ---
 name: gauntlet-gate
 description: Runs /deliver's gate script (ship-gate.sh) and returns its exit code with a short list of findings, never the log. Read-only — it never edits, commits or re-baselines.
-model: sonnet
+model: haiku
 tools: Bash, Read
 ---
 

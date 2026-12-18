@@ -288,6 +288,7 @@ Tests prove the code does what its tests say. This proves the screen does what w
 Read the `qa` line from `ship-prep.sh scope`:
 
 - `qa none` → skip it; say so in one line.
+- `qa passed, not re-run` → `/plan-feature` already passed it on this exact code; say so in one line.
 - `qa setup missing: …` → print that line as it is, and continue without it. Never write `qa.md` here.
 - `qa small` or `qa ticket` → launch one `qa-runner` agent. Pass it the size, the request in the
   user's own words from this chat (ask in one line if the chat does not hold them),
@@ -346,7 +347,7 @@ gh pr create --base <base> --title '<conventional title, ≤70 chars>' --body-fi
 
 No other sections — no Review notes, Related, Decisions, Verification, Background. No tooling words a teammate would not know: say "a test gap the mutation tool found", not "a surviving mutant". A body that needs a sentence over 25 words is explaining, not describing — cut it.
 
-5. Delete `.claude/PLAN.md` and `.claude/qa-flows.md` if they exist: they belong to this PR.
+5. Delete `.claude/PLAN.md`, `.claude/qa-flows.md` and `.claude/qa-pass` if they exist: they belong to this PR.
 6. Run `node .claude/hooks/ship-log.mjs pr <number>` (in a worktree: `CLAUDE_PROJECT_DIR=<worktree> node …`), then show the PR URL.
 
 ## Stage: merge

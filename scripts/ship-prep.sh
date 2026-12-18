@@ -54,6 +54,9 @@ qa_report() {  # qa_report <files...>
   local size=none f
   for f in "$@"; do case "$f" in *.tsx|*.jsx|*.vue|*.svelte|*.html|*.css|*.scss) size=small ;; esac; done
   [ -f "$PROJECT/.claude/qa-flows.md" ] && size=ticket
+  if [ "$size" != none ] && [ "$(cat "$PROJECT/.claude/qa-pass" 2>/dev/null)" = "$(qa_key "$@")" ]; then
+    echo "qa passed, not re-run: nothing changed since the browser check passed"; return 0
+  fi
   echo "qa $size"
   [ "$size" != none ] && [ ! -f "$PROJECT/.claude/qa.md" ] && echo "qa setup missing: no .claude/qa.md, so this ship has no browser check; run /qa-setup"
   return 0
@@ -61,15 +64,32 @@ qa_report() {  # qa_report <files...>
 
 subagents_on() { load_gauntlet_conf .claude/gauntlet.conf "$HERE/../gauntlet.conf"; [ "$GAUNTLET_SUBAGENTS" = 1 ]; }
 
-scope() {
-  local branch scope base files=() diff f agents="" PROJECT=$PWD
-  subagents_on && agents=1
+qa_key() { local f; for f in "$@"; do printf '%s\n' "$f"; cat "$f"; done | git hash-object --stdin; }
+
+read_scope() {  # sets SCOPE and FILES, and leaves the shell at the repo root
+  local f
   cd "$(git rev-parse --show-toplevel)" || stop "cannot find the repo root."
+  SCOPE=$(bash "$HERE/ship-gate.sh" --scope) || stop "ship-gate.sh --scope failed: $SCOPE"
+  FILES=()
+  while IFS=$'\t' read -r f _; do [ -n "$f" ] && FILES+=("$f"); done < <(printf '%s\n' "$SCOPE" | sed '1d')
+}
+
+qa() { local PROJECT=$PWD; read_scope; qa_report "${FILES[@]}"; }
+
+qa_pass() {
+  local PROJECT=$PWD
+  read_scope
+  qa_key "${FILES[@]}" > "$PROJECT/.claude/qa-pass" || stop "cannot write $PROJECT/.claude/qa-pass"
+  echo "qa-pass recorded"
+}
+
+scope() {
+  local branch scope base files diff f agents="" PROJECT=$PWD
+  subagents_on && agents=1
+  read_scope; scope=$SCOPE; files=("${FILES[@]}")
   branch=$(git branch --show-current)
-  scope=$(bash "$HERE/ship-gate.sh" --scope) || stop "ship-gate.sh --scope failed: $scope"
   printf '%s\n' "$scope"
   base=$(printf '%s\n' "$scope" | sed -n '1s/^base //p')
-  while IFS=$'\t' read -r f _; do [ -n "$f" ] && files+=("$f"); done < <(printf '%s\n' "$scope" | sed '1d')
   skills_report "${files[@]}"
   qa_report "${files[@]}"
   if printf '%s\n' "$scope" | grep -q '(new)$' && [ -n "$(node "$HERE/registry.mjs" --plan-missing 2>/dev/null)" ]; then
@@ -166,10 +186,12 @@ release() {
 case "${1:-}" in
   start) start ;;
   scope) scope ;;
+  qa) qa ;;
+  qa-pass) qa_pass ;;
   agents) if subagents_on; then echo "subagents on"; else echo "subagents off"; fi ;;
   secrets) secrets ;;
   merge) merge_check "${2:-}" ;;
   land) land "${2:-}" "${3:-}" ;;
   release) release ;;
-  *) echo "usage: ship-prep.sh start | scope | agents | secrets | merge [pr] | land <pr> [squash|merge] | release" >&2; exit 2 ;;
+  *) echo "usage: ship-prep.sh start | scope | qa | qa-pass | agents | secrets | merge [pr] | land <pr> [squash|merge] | release" >&2; exit 2 ;;
 esac
