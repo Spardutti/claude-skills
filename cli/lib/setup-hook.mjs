@@ -22,7 +22,7 @@ import { homedir } from "node:os";
 //   ship-gate-projects.sh     sourced by ship-gate.sh — project detection, reuse
 //   ship-gate-hook.sh         PreToolUse on Bash — no commit without a receipt
 //   ship-mark.sh              written by /deliver — no PR on a branch /deliver never ran on
-//   ship-prep.sh              run by /deliver — prechecks, scope and skills in one call
+//   ship-prep.sh              run by /deliver and /plan-feature — prechecks, scope, qa
 //   version-check.sh          SessionStart — a line when a newer catalog exists
 //   skill-flags-record.sh     SubagentStop — logs each skills-audit verdict
 //   skill-report.mjs          read by /skill-report — tallies that log

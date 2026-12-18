@@ -134,3 +134,16 @@ mkdir -p web/.claude; mv .claude/qa.md .claude/qa-flows.md web/.claude/
 qa_is "a project in a subfolder reads its own .claude" "qa none"
 printf '<p/>\n' > web/Card.vue
 sl_ok "and finds its flows there" test "$(CLAUDE_PROJECT_DIR="$PWD/web" bash "$SP" scope 2>&1 | grep '^qa ')" = "qa ticket"
+
+newrepo sg_prep_qa_pass
+mkdir -p src .claude; printf 'l1\n' > src/a.ts; printf 'start: npm run dev\n' > .claude/qa.md
+git add -A; git commit -qm base; git branch -q develop; git checkout -qb feat/qa-pass
+printf '<p/>\n' > src/Card.tsx; printf 'p{}\n' > src/card.css
+sl_ok "qa alone prints the qa line" test "$(bash "$SP" qa 2>&1)" = "qa small"
+bash "$SP" qa-pass >/dev/null
+qa_is "a recorded pass skips the browser check" "qa passed, not re-run: nothing changed since the browser check passed"
+printf 'p{color:red}\n' > src/card.css
+qa_is "a css edit after the pass runs it again" "qa small"
+bash "$SP" qa-pass >/dev/null
+printf '<b/>\n' > src/Card.tsx
+qa_is "a screen edit after the pass runs it again" "qa small"

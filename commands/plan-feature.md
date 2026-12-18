@@ -4,7 +4,7 @@ description: "Use when the user asks to build, add or change a feature, or to fi
 category: Workflow
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Task, SendMessage
 requires-commands: [registry]
-requires-agents: [plan-builder]
+requires-agents: [plan-builder, qa-runner]
 argument-hint: "<short feature or bug description>"
 ---
 
@@ -150,7 +150,7 @@ node .claude/hooks/registry.mjs --plan .claude/PLAN.md <stub files…>
 - `registry FAIL` — an entry is missing from the list, or marked `reuse` while no stub uses a name from its `extend_by`. Fix the plan or the stubs and run it again until no FAIL is left.
 - `registry ASK` — a skipped entry whose words appear in the stubs. Put the line to the user as a question in Step 5. Never decide it yourself.
 
-**QA flows.** If the change touches a screen, write `.claude/qa-flows.md` now, from the request and `DISCOVERY.md` only, never from the stubs: the `qa-runner` agent clicks through it at `/deliver`. One numbered flow per promise, each with its start state, its steps, and exact values to see ("the dashboard total shows $175"). Then one flow per trap that applies: doing it twice, a user without the right, empty or very long input, the thing deleted midway, a reload in the middle. A trap whose outcome the request does not settle goes to Open questions, not into a flow.
+**QA flows.** If the change touches a screen, write `.claude/qa-flows.md` now, from the request and `DISCOVERY.md` only, never from the stubs: the `qa-runner` agent clicks through it at the end of the build. One numbered flow per promise, each with its start state, its steps, and exact values to see ("the dashboard total shows $175"). Then one flow per trap that applies: doing it twice, a user without the right, empty or very long input, the thing deleted midway, a reload in the middle. A trap whose outcome the request does not settle goes to Open questions, not into a flow.
 
 **A new system.** If the stubs add an interface or base type that several kinds will implement, add one line to Open questions: "This is a new system — record it with `/registry` after the build?"
 
@@ -189,15 +189,23 @@ When the user says go, build the plan yourself, in this conversation. Do not spa
 - Read every report. A `blocked` line or a decision the plan did not make goes to the user before you continue.
 - When the Stop hook reports a failure, send an error in one agent's owned files back to that agent with `SendMessage`, by its name. Fix it yourself only when it sits in a shared file, comes from two parts meeting, or the agent is gone after a restart.
 - When the last agent reports, do only the `stub` grep, the signature compare below, and every command the agents listed under `shared:`, once. Two agents writing a shared file at once, like a baseline, can bank each other's new findings as old debt. Never run the full test suite: the Stop hook runs it when your turn ends.
-- Then stop and report to the user, before anything else: what each agent built, every test an agent changed or deleted and why, and every decision or `blocked` line. End with: "Test it, then run `/deliver` when it looks right."
+- Then run **Ready for review** below, and report to the user: what each agent built, every test an agent changed or deleted and why, and every decision or `blocked` line. End with: "Test it, then run `/deliver` when it looks right."
 
 Build the side others depend on first (schema and API before the screens that call them). Fill the stubs in place and turn each pending test into a real one. Write the tests for what you write, and run each touched app's tests and type check before moving on.
 
 If a stub's signature turns out wrong, stop and tell the user why before changing it — never work around a stub with a hack inside the body. The design was approved as signatures, so a changed signature is a changed plan.
 
-Before reporting, grep the touched files for the `stub` marker. None may remain. Then compare every exported signature in the stub files against the approved stub. List each difference in the report as "Plan changed: <signature>, because <reason>" — a rule the build can forget, a check it cannot. When tests pass and no marker remains, report the diff. End the report with: "Review it, then run `/deliver` when it looks right."
+Before reporting, grep the touched files for the `stub` marker. None may remain. Then compare every exported signature in the stub files against the approved stub. List each difference in the report as "Plan changed: <signature>, because <reason>" — a rule the build can forget, a check it cannot. When tests pass and no marker remains, run **Ready for review**, then report the diff. End the report with: "Review it, then run `/deliver` when it looks right."
 
-Do not run `ship-gate.sh`, Stryker or mutmut. The user reviews the change and asks for changes first, and any edit voids the gate's receipt, so an early run is always paid again. `/deliver` runs it once, before the PR.
+### Ready for review
+
+The user tests a change that already works, so a broken screen never reaches them. `/deliver` re-checks only what changed after this.
+
+1. **The gate.** Run `bash .claude/hooks/ship-gate.sh` and follow `/deliver`'s rules for its exit code: write the test that kills each survivor and run it again. A file over the limit or in the wrong folder goes to the user, unsplit and unmoved.
+2. **The browser check.** Run `bash .claude/hooks/ship-prep.sh qa`. On `qa small` or `qa ticket`, launch one `qa-runner` agent exactly as `/deliver`'s browser check says: the user's words, never the diff. Fix each `fail`, run the gate again, and launch it again; stop after **two** rounds. On `qa setup missing`, print that line.
+3. When every flow passes, run `bash .claude/hooks/ship-prep.sh qa-pass`. `/deliver` then skips the browser check until a file changes.
+
+In the report, add one line per flow with its result and proof path, and the gate's exit code.
 
 ## Rules
 
@@ -208,7 +216,7 @@ Do not run `ship-gate.sh`, Stryker or mutmut. The user reviews the change and as
 - Always print the plan and stop before Step 5 — never build until the user approves it.
 - Always end the stop message with the approval question as its last line — never end it on a summary.
 - Always list every choice you made for the user just above that question, with the confidence line — never write stubs while more than 5 remain.
-- Never run `ship-gate.sh`, Stryker or mutmut — the gate runs once, at `/deliver`.
+- Always run **Ready for review** before reporting the build — the user reviews a change that passed the gate and the browser check.
 - Never produce a plan that proposes building something the scan found as reusable, unless the user explicitly rejected reuse.
 - Always run the registry first, mark every entry `reuse` or `skip` in `.claude/PLAN.md`, and stop only when `--plan` shows no FAIL — every ASK goes to the user.
 - Never include effort estimates, timelines, success metrics, or stakeholder sections — this is integration planning, not a PRD.
