@@ -14,3 +14,19 @@ N=$((N+1))
 if grep -q '"deliver.md"' "$CN/.claude/.claude-skills.json" && ! grep -q '"ship.md"' "$CN/.claude/.claude-skills.json"; then
   PASS=$((PASS+1)); printf '  ok   %s\n' "the manifest records deliver.md, not ship.md"
 else FAIL=$((FAIL+1)); printf '  FAIL %s — %s\n' "the manifest records deliver.md, not ship.md" "$(cat "$CN/.claude/.claude-skills.json")"; fi
+
+echo "cli --sync: library skills fold into the v3 skills"
+CV="$TMP/cli_rename_skills"; rm -rf "$CV"; mkdir -p "$CV/.claude/skills/react" "$CV/.claude/skills/sql" "$CV/.claude/skills/typescript-best-practices"
+printf '{ "catalogVersion": "2.91.0", "skills": ["react", "sql", "typescript-best-practices"], "commands": [], "agents": [] }\n' > "$CV/.claude/.claude-skills.json"
+for s in react sql typescript-best-practices; do printf -- '---\nname: %s\n---\n' "$s" > "$CV/.claude/skills/$s/SKILL.md"; done
+cli_run "$CV" --sync >/dev/null
+have_file "react becomes frontend on sync" "$CV/.claude/skills/frontend/SKILL.md"
+have_file "sql becomes database on sync" "$CV/.claude/skills/database/SKILL.md"
+N=$((N+1))
+GOT=$(ls "$CV/.claude/skills" | tr '\n' ' ')
+if [ "$GOT" = "database frontend " ]; then PASS=$((PASS+1)); printf '  ok   %s\n' "the old skill folders are deleted, typescript-best-practices with no successor"
+else FAIL=$((FAIL+1)); printf '  FAIL %s — got: %s\n' "the old skill folders are deleted, typescript-best-practices with no successor" "$GOT"; fi
+N=$((N+1))
+GOT=$(node -e "console.log(require('$CV/.claude/.claude-skills.json').skills.join())")
+if [ "$GOT" = "database,frontend" ]; then PASS=$((PASS+1)); printf '  ok   %s\n' "the manifest records only the new names"
+else FAIL=$((FAIL+1)); printf '  FAIL %s — got: %s\n' "the manifest records only the new names" "$GOT"; fi

@@ -5,6 +5,11 @@ export const MANIFEST_FILE = ".claude-skills.json";
 
 // The old name stays listed, so the orphan prune still deletes its file.
 const RENAMED_COMMANDS = { "ship.md": "deliver.md" };
+const RENAMED_SKILLS = {
+  ...Object.fromEntries(["react", "tanstack-query", "tanstack-router", "astro", "web-seo"].map((n) => [n, "frontend"])),
+  ...Object.fromEntries(["express", "fastapi", "drf-best-practices", "docker-best-practices"].map((n) => [n, "backend"])),
+  ...Object.fromEntries(["drizzle-orm", "sql"].map((n) => [n, "database"])),
+};
 
 function manifestPath(targetDir) {
   return join(targetDir, ".claude", MANIFEST_FILE);
@@ -16,8 +21,8 @@ export async function readManifest(targetDir = process.cwd()) {
     const data = JSON.parse(await readFile(manifestPath(targetDir), "utf-8"));
     return {
       catalogVersion: data.catalogVersion ?? null,
-      skills: data.skills ?? [],
-      commands: withRenames(data.commands ?? []),
+      skills: withRenames(data.skills ?? [], RENAMED_SKILLS),
+      commands: withRenames(data.commands ?? [], RENAMED_COMMANDS),
       agents: data.agents ?? [],
       custom: data.custom ?? [],
       known: data.known ?? null,
@@ -27,8 +32,8 @@ export async function readManifest(targetDir = process.cwd()) {
   }
 }
 
-function withRenames(commands) {
-  return [...new Set([...commands, ...commands.map((c) => RENAMED_COMMANDS[c]).filter(Boolean)])];
+function withRenames(ids, renamed) {
+  return [...new Set([...ids, ...ids.map((id) => renamed[id]).filter(Boolean)])];
 }
 
 // Record exactly what the CLI has installed. This is the CLI's source of truth —

@@ -1,10 +1,6 @@
 export const STACKS = [
-  { id: "react", name: "React front end", about: "a web UI in React", skills: ["react", "tanstack-query", "tanstack-router", "typescript-best-practices"] },
-  { id: "express", name: "Express API", about: "a Node back end on Express", skills: ["express", "drizzle-orm", "sql", "typescript-best-practices"] },
-  { id: "fastapi", name: "FastAPI", about: "a Python API on FastAPI", skills: ["fastapi", "sql"] },
-  { id: "django", name: "Django", about: "a Python back end on Django REST", skills: ["drf-best-practices", "sql"] },
-  { id: "astro", name: "Astro site", about: "a content site in Astro", skills: ["astro", "web-seo", "typescript-best-practices"] },
-  { id: "docker", name: "Docker", about: "the app runs in containers", skills: ["docker-best-practices"] },
+  { id: "frontend", name: "Front end", about: "a web UI", skills: ["frontend"] },
+  { id: "backend", name: "Back end", about: "an API and its database", skills: ["backend", "database"] },
   { id: "core", name: "Core only", about: "no framework: scripts, CLIs, tooling", skills: [] },
 ];
 

@@ -64,7 +64,7 @@ cli_case "an empty project is told to run without --sync" \
 # read the catalog, install both, pull in the agents the command declares,
 # rewrite the manifest.
 cat > "$CP/.claude/.claude-skills.json" <<'J'
-{ "catalogVersion": "0.0.0", "skills": ["sql"], "commands": ["deliver.md"], "agents": [] }
+{ "catalogVersion": "0.0.0", "skills": ["testing-best-practices"], "commands": ["deliver.md"], "agents": [] }
 J
 OUT=$(cli_run "$CP" --sync)
 cli_case "a manifest syncs to the catalog version" "Synced to catalog v" "$OUT"
@@ -75,8 +75,8 @@ have_file() {  # have_file <label> <path>
   else FAIL=$((FAIL+1)); printf '  FAIL %s — %s missing or empty\n' "$1" "$2"; fi
 }
 
-have_file "the named skill is installed"    "$CP/.claude/skills/sql/SKILL.md"
-have_file "its reference files come too"    "$CP/.claude/skills/sql/INDEXING.md"
+have_file "the named skill is installed"    "$CP/.claude/skills/testing-best-practices/SKILL.md"
+have_file "its reference files come too"    "$CP/.claude/skills/testing-best-practices/MUTATION-TESTING.md"
 have_file "the named command is installed"  "$CP/.claude/commands/deliver.md"
 # deliver.md declares gauntlet-skills in requires-agents; installing the command
 # has to bring it, or /deliver launches an agent that is not there.
@@ -166,7 +166,7 @@ echo "cli --sync-all"
 ROOT="$TMP/cli_sync_all"; rm -rf "$ROOT"
 old_manifest() {  # old_manifest <project dir>
   mkdir -p "$1/.claude"
-  printf '{ "catalogVersion": "0.0.0", "skills": ["sql"], "commands": [], "agents": [] }\n' > "$1/.claude/.claude-skills.json"
+  printf '{ "catalogVersion": "0.0.0", "skills": ["database"], "commands": [], "agents": [] }\n' > "$1/.claude/.claude-skills.json"
 }
 old_manifest "$ROOT/app-a"
 old_manifest "$ROOT/clients/app-b"
@@ -177,8 +177,8 @@ printf '#!/bin/sh\n# old\n' > "$ROOT/app-b-hooks/.claude/hooks/skill-gate.sh"
 
 OUT=$( cd "$TMP" && node "$CLI" --local="$REPO" --sync-all="$ROOT" 2>&1 )
 cli_case "every project under the root is synced, nested ones too" "3 of 3 project(s) synced" "$OUT"
-have_file "a top-level project gets its skill" "$ROOT/app-a/.claude/skills/sql/SKILL.md"
-have_file "a nested project gets its skill"    "$ROOT/clients/app-b/.claude/skills/sql/SKILL.md"
+have_file "a top-level project gets its skill" "$ROOT/app-a/.claude/skills/database/SKILL.md"
+have_file "a nested project gets its skill"    "$ROOT/clients/app-b/.claude/skills/database/SKILL.md"
 N=$((N+1))
 if grep -q '"0.0.0"' "$ROOT/app-c/node_modules/some-pkg/.claude/.claude-skills.json"; then
   PASS=$((PASS+1)); printf '  ok   %s\n' "a manifest inside node_modules is left alone"

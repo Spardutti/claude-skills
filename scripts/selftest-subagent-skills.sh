@@ -64,9 +64,9 @@ rm -f /tmp/claude-skill-gate-$ASID /tmp/claude-skill-loaded-$ASID-* /tmp/claude-
 
 # The hook logic above is exercised against synthetic skills so it stays green
 # when skill content changes. This asserts the shipped skills actually opt in —
-# a paths: dropped from react/SKILL.md is silent everywhere else.
+# a paths: dropped from frontend/SKILL.md is silent everywhere else.
 echo "shipped skills declare their triggers"
-for s in sql docker-best-practices code-structure security-practices; do
+for s in frontend backend database code-structure; do
   N=$((N+1))
   f="$HERE/../skills/$s/SKILL.md"
   if grep -q '^  gate-paths:' "$f"; then
@@ -75,7 +75,7 @@ for s in sql docker-best-practices code-structure security-practices; do
     FAIL=$((FAIL+1)); printf '  FAIL %s is missing metadata.gate-paths\n' "$s"
   fi
 done
-for s in react fastapi typescript-best-practices tanstack-query tanstack-router express drizzle-orm testing-best-practices drf-best-practices; do
+for s in testing-best-practices; do
   N=$((N+1))
   f="$HERE/../skills/$s/SKILL.md"
   if grep -q '^  gate-paths:' "$f" && grep -q '^tracks:' "$f"; then

@@ -14,11 +14,11 @@ manifest_has() {  # manifest_has <label> <project dir> <id>...
 }
 
 CY="$TMP/cli_yes"; rm -rf "$CY"; mkdir -p "$CY"
-OUT=$(yes_run "$CY" --stacks=fastapi --yes); CODE=$?
+OUT=$(yes_run "$CY" --stacks=backend --yes); CODE=$?
 N=$((N+1))
 if [ "$CODE" = 0 ]; then PASS=$((PASS+1)); printf '  ok   %s\n' "--stacks --yes finishes with no input"
 else FAIL=$((FAIL+1)); printf '  FAIL %s — exit %s: %s\n' "--stacks --yes finishes with no input" "$CODE" "$(printf '%s' "$OUT" | tail -5 | tr '\n' ' ')"; fi
-manifest_has "it installs the stack's skills" "$CY" fastapi sql
+manifest_has "it installs the stack's skills" "$CY" backend database
 manifest_has "and every foundation skill" "$CY" code-structure testing-best-practices
 manifest_has "and the commands" "$CY" deliver.md
 cli_case "it says it skipped the auto mode rule" "--yes skipped the auto mode rule" "$OUT"
@@ -26,12 +26,12 @@ N=$((N+1))
 if grep -qs autoMode "$HOME/.claude/settings.json"; then FAIL=$((FAIL+1)); printf '  FAIL %s\n' "--yes leaves ~/.claude/settings.json alone"
 else PASS=$((PASS+1)); printf '  ok   %s\n' "--yes leaves ~/.claude/settings.json alone"; fi
 
-yes_run "$CY" --stacks=react --yes >/dev/null
-manifest_has "a second stack adds to the first" "$CY" fastapi sql react tanstack-query
+yes_run "$CY" --stacks=frontend --yes >/dev/null
+manifest_has "a second stack adds to the first" "$CY" backend database frontend
 
 CB="$TMP/cli_yes_bad"; rm -rf "$CB"; mkdir -p "$CB"
-OUT=$(yes_run "$CB" --stacks=fastapi,nope --yes); CODE=$?
+OUT=$(yes_run "$CB" --stacks=backend,nope --yes); CODE=$?
 N=$((N+1))
 if [ "$CODE" != 0 ] && [ ! -e "$CB/.claude" ]; then PASS=$((PASS+1)); printf '  ok   %s\n' "an unknown stack stops before writing anything"
 else FAIL=$((FAIL+1)); printf '  FAIL %s — exit %s\n' "an unknown stack stops before writing anything" "$CODE"; fi
-cli_case "and names the stacks it knows" "Unknown stack: nope. Known: react, express" "$OUT"
+cli_case "and names the stacks it knows" "Unknown stack: nope. Known: frontend, backend, core" "$OUT"

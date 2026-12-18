@@ -26,9 +26,9 @@ for (const s of catalog.skills) {
 }
 
 const bare = pick(null, ['Core only']);
-say(['code-structure','debugging','research','security-practices','testing-best-practices','design-variants']
+say(['code-structure','debugging','research','testing-best-practices','design-variants']
   .every((n) => bare.skills.includes(n)), 'Core only gets every foundation skill and design-variants');
-say(!bare.skills.some((n) => ['react','sql','fastapi','typescript-best-practices'].includes(n)), 'and no stack skill');
+say(!bare.skills.some((n) => ['frontend','backend','database'].includes(n)), 'and no stack skill');
 say(visible.every((f) => bare.commands.includes(f)), 'and every visible command');
 say(!bare.commands.includes('test-review.md'), 'test-review is not picked on its own');
 say(bare.withDeps.includes('test-review.md'), 'but /optimize brings it in');
@@ -36,26 +36,24 @@ say(!bare.withDeps.includes('skill-report.md'), 'skill-report is off unless tick
 const had = pick({ skills: [], commands: ['skill-report.md'], agents: [], known: null }, []);
 say(had.commands.includes('skill-report.md'), 'and a project that ticked it keeps it');
 
-const both = pick(null, ['FastAPI', 'React front end']);
-say(['fastapi','sql','react','tanstack-query','tanstack-router','typescript-best-practices']
-  .every((n) => both.skills.includes(n)), 'FastAPI + React brings both stacks');
-say(!both.skills.includes('drf-best-practices'), 'and not Django');
+const both = pick(null, ['Back end', 'Front end']);
+say(['backend','database','frontend'].every((n) => both.skills.includes(n)), 'Back end + Front end brings both stacks');
 
-const old = pick({ skills: ['react'], commands: ['deliver.md'], agents: [], known: null }, []);
-say(old.skills.join() === 'react', 'an old manifest is not flooded with skills it never had: ' + old.skills.join());
+const old = pick({ skills: ['backend'], commands: ['deliver.md'], agents: [], known: null }, []);
+say(old.skills.join() === 'backend', 'an old manifest is not flooded with skills it never had: ' + old.skills.join());
 say(old.commands.join() === 'deliver.md', 'nor with commands: ' + old.commands.join());
 
 const dropped = pick({ skills: [], commands: [], agents: [], known: ['debugging', 'deliver.md'] }, []);
 say(!dropped.skills.includes('debugging') && dropped.skills.includes('research'), 'a removed foundation skill stays out, a new one comes in');
 say(!dropped.commands.includes('deliver.md') && dropped.commands.includes('discover.md'), 'same for commands');
 
-const reactAndExpress = { skills: ['react','tanstack-query','tanstack-router','typescript-best-practices','express','drizzle-orm','sql'], commands: [], agents: [], known: null };
-const untick = pick(reactAndExpress, ['Express API']);
-say(!untick.skills.includes('react') && !untick.skills.includes('tanstack-query'), 'unticking an installed stack removes its skills: ' + untick.skills.join());
-say(untick.skills.includes('typescript-best-practices') && untick.skills.includes('express'), 'but keeps the ones a ticked stack still needs');
+const fullStack = { skills: ['frontend','backend','database'], commands: [], agents: [], known: null };
+const untick = pick(fullStack, ['Back end']);
+say(!untick.skills.includes('frontend'), 'unticking an installed stack removes its skills: ' + untick.skills.join());
+say(untick.skills.includes('backend') && untick.skills.includes('database'), 'but keeps the ones a ticked stack still needs');
 
-const ticked = installedStacks({ skills: ['fastapi', 'sql', 'react'] }).map((s) => s.name);
-say(ticked.join() === 'FastAPI', 'a re-run ticks only stacks fully installed: ' + ticked.join());
+const ticked = installedStacks({ skills: ['backend', 'frontend'] }).map((s) => s.name);
+say(ticked.join() === 'Front end', 'a re-run ticks only stacks fully installed: ' + ticked.join());
 " 2>&1)
 while IFS= read -r line; do
   N=$((N+1))
@@ -68,10 +66,10 @@ done <<< "$OUT"
 echo "cli --list"
 CL="$TMP/cli_list"; rm -rf "$CL"; mkdir -p "$CL"
 OUT=$(cli_run "$CL" --list </dev/null)  # no stdin: a broken flag falls into the picker and must fail, not hang
-for id in react express fastapi django astro docker core; do
+for id in frontend backend core; do
   cli_case "--list names the $id stack" "  $id " "$OUT"
 done
-cli_case "--list shows what a stack installs" "tanstack-query" "$OUT"
+cli_case "--list shows what a stack installs" "backend, database" "$OUT"
 cli_case "--list shows what every project gets" "Always: " "$OUT"
 cli_case "--list shows the commands" "deliver" "$OUT"
 N=$((N+1))

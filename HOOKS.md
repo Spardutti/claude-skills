@@ -309,7 +309,7 @@ After every Write or Edit, `edit-check.sh` checks the one file that changed:
 
 - **Length** — over `GAUNTLET_MAX_LINES` (200), the same rule the ship gate uses.
 - **Function length and return types** — through the project's ESLint, only when
-  `code-structure` / `typescript-best-practices` are installed. Test files skip the
+  `code-structure` is installed. Test files skip the
   30-line rule; `.tsx` skips return types.
 - **Your own rules** — `.edit-rules.json` at the repo root, written by `/add-rule`.
 
