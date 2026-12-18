@@ -24,7 +24,6 @@ export async function readManifest(targetDir = process.cwd()) {
       skills: withRenames(data.skills ?? [], RENAMED_SKILLS),
       commands: withRenames(data.commands ?? [], RENAMED_COMMANDS),
       agents: data.agents ?? [],
-      custom: data.custom ?? [],
       known: data.known ?? null,
     };
   } catch {
@@ -37,18 +36,16 @@ function withRenames(ids, renamed) {
 }
 
 // Record exactly what the CLI has installed. This is the CLI's source of truth —
-// it never deletes anything not listed here. `custom` is the user's own skills, carried over untouched.
+// it never deletes anything not listed here, so the user's own skills are safe.
 export async function writeManifest(targetDir, { catalogVersion, skills, commands, agents, known }) {
   await mkdir(join(targetDir, ".claude"), { recursive: true });
   const previous = await readManifest(targetDir);
-  const custom = previous?.custom ?? [];
   const data = {
     catalogVersion,
     installedAt: new Date().toISOString(),
     skills: [...new Set(skills)].sort(),
     commands: [...new Set(commands)].sort(),
     agents: [...new Set(agents)].sort(),
-    custom,
     known: [...new Set(known ?? previous?.known ?? [])].sort(),
   };
   await writeFile(manifestPath(targetDir), JSON.stringify(data, null, 2) + "\n");
