@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { claudeDir, parseLine, readLines, verdictOf } from "./diary-lib.mjs";
+import { claudeDir, parseLine, readLines } from "./diary-lib.mjs";
 
 const DIR = claudeDir();
 const STAMP = resolve(DIR, "add-rule-checked");
@@ -10,8 +10,7 @@ const lines = (name) => readLines(resolve(DIR, name));
 
 function entries() {
   const parsed = (name) => lines(name).map(parseLine).filter(Boolean);
-  const audits = parsed("skill-flags.jsonl").filter((e) => verdictOf(e.reply ?? "")?.violations?.length > 0);
-  const all = [...parsed("review-findings.jsonl"), ...parsed("gate-findings.jsonl"), ...audits];
+  const all = [...parsed("review-findings.jsonl"), ...parsed("gate-findings.jsonl")];
   return all.filter((e) => e.branch && !TRUNKS.has(e.branch));
 }
 

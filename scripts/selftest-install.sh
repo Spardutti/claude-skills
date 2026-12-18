@@ -48,14 +48,26 @@ echo "upgrading an existing install"
 newrepo upg
 mkdir -p .claude/skills/demo .claude/hooks
 printf -- '---\nname: demo\n---\n## Rules\n- x\n' > .claude/skills/demo/SKILL.md
+for f in skill-gate.sh skill-application-gate.sh skill-gate-automark.sh skill-report.mjs; do echo old > ".claude/hooks/$f"; done
 cat > .claude/settings.json <<'OLD'
 {
   "hooks": {
     "PreToolUse": [
       { "matcher": "Write|Edit|MultiEdit",
-        "hooks": [{ "type": "command", "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-gate.sh" }] }
+        "hooks": [{ "type": "command", "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-gate.sh" },
+                  { "type": "command", "command": "./mine.sh" }] },
+      { "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [{ "type": "command", "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-application-gate.sh" }] },
+      { "matcher": "Write|Edit",
+        "hooks": [{ "type": "command", "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/lock-check.sh" }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Skill",
+        "hooks": [{ "type": "command", "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-gate-automark.sh" }] }
     ]
-  }
+  },
+  "permissions": { "allow": ["Bash(npm test)", "Bash(touch /tmp/claude-skill-gate-*)",
+    "Bash(touch /tmp/claude-skill-acked-*)", "Bash(touch /tmp/claude-skill-loaded-*)"] }
 }
 OLD
 node -e "import('$HERE/../cli/lib/setup-hook.mjs').then(m=>m.setupHook('$PWD'))" >/dev/null 2>&1
@@ -69,10 +81,13 @@ check_json() {  # check_json <label> <node expression returning true>
   fi
 }
 
+GONE="['skill-gate.sh','skill-application-gate.sh','skill-gate-automark.sh']"
+check_json "an old settings.json with both skill gates ends with neither" \
+  "!Object.values(s.hooks).flat().some(e=>e.hooks.some(h=>$GONE.some(f=>h.command.endsWith(f))))"
+check_json "a hook of the user's own beside the gate is kept" \
+  "s.hooks.PreToolUse.some(e=>e.matcher==='Write|Edit|MultiEdit' && e.hooks.length===1 && e.hooks[0].command==='./mine.sh')"
 check_json "a stale matcher is corrected, not left alone" \
-  "s.hooks.PreToolUse.find(e=>e.hooks[0].command.endsWith('skill-gate.sh')).matcher==='Write|Edit|MultiEdit|Bash'"
-check_json "the hook is not registered twice" \
-  "s.hooks.PreToolUse.filter(e=>e.hooks[0].command.endsWith('skill-gate.sh')).length===1"
+  "s.hooks.PreToolUse.find(e=>e.hooks[0].command.endsWith('lock-check.sh')).matcher==='Write|Edit|MultiEdit|Bash'"
 check_json "an upgrade gains the lock on the gate's settings, once" \
   "s.hooks.PreToolUse.filter(e=>e.hooks[0].command.endsWith('lock-check.sh') && e.matcher==='Write|Edit|MultiEdit|Bash').length===1"
 N=$((N+1)); printf '{"tool_input":{"file_path":"%s/.claude/gauntlet.conf"}}' "$PWD" | bash .claude/hooks/lock-check.sh >/dev/null 2>&1
@@ -83,19 +98,15 @@ check_json "hooks missing from the old file are added" \
 check_json "an upgrade gains the SessionStart version check" \
   "s.hooks.SessionStart && s.hooks.SessionStart.some(e=>e.hooks[0].command.endsWith('version-check.sh'))"
 
-# Both gates clear by touching a marker under /tmp, and auto mode's classifier
-# refuses a touch whose only purpose is to unlock a gate — so the application
-# gate could not be satisfied there at all, and the model ended up asking its
-# user to run the touch by hand. The old settings.json here has no permissions
-# key at all, which is what every install before this looked like.
-check_json "an upgrade gains the marker allowlist" \
-  "s.permissions && s.permissions.allow.includes('Bash(touch /tmp/claude-skill-acked-*)')"
-check_json "all three markers are allowed" \
-  "['gate','acked','loaded'].every(k=>s.permissions.allow.includes('Bash(touch /tmp/claude-skill-'+k+'-*)'))"
+check_json "the gate's marker allow rules are removed, the user's own kept" \
+  "JSON.stringify(s.permissions.allow)==='[\"Bash(npm test)\"]'"
+N=$((N+1))
+if ls .claude/hooks | grep -qE '^skill-(gate|application-gate|gate-automark|report)'; then FAIL=$((FAIL+1)); echo "  FAIL the old gate scripts are deleted — $(ls .claude/hooks | tr '\n' ' ')"
+else PASS=$((PASS+1)); echo "  ok   the old gate scripts are deleted"; fi
 
 node -e "import('$HERE/../cli/lib/setup-hook.mjs').then(m=>m.setupHook('$PWD'))" >/dev/null 2>&1
-check_json "reinstalling does not duplicate the rules" \
-  "s.permissions.allow.filter(r=>r==='Bash(touch /tmp/claude-skill-acked-*)').length===1"
+check_json "reinstalling does not duplicate a hook" \
+  "s.hooks.PreToolUse.filter(e=>e.hooks[0].command.endsWith('lock-check.sh')).length===1"
 
 # A version nudge that costs a network round trip at session start is a version
 # nudge that hangs the session on a bad connection. This one only ever reads a

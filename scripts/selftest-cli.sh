@@ -78,9 +78,9 @@ have_file() {  # have_file <label> <path>
 have_file "the named skill is installed"    "$CP/.claude/skills/testing-best-practices/SKILL.md"
 have_file "its reference files come too"    "$CP/.claude/skills/testing-best-practices/MUTATION-TESTING.md"
 have_file "the named command is installed"  "$CP/.claude/commands/deliver.md"
-# deliver.md declares gauntlet-skills in requires-agents; installing the command
+# deliver.md declares gauntlet-gate in requires-agents; installing the command
 # has to bring it, or /deliver launches an agent that is not there.
-have_file "the agents it requires arrive"   "$CP/.claude/agents/gauntlet-skills.md"
+have_file "the agents it requires arrive"   "$CP/.claude/agents/gauntlet-gate.md"
 
 # A project that declined the hooks must not get them from a sync.
 N=$((N+1))
@@ -90,24 +90,33 @@ else
   PASS=$((PASS+1)); printf '  ok   %s\n' "--sync installs no hooks where there were none"
 fi
 
-# A sync that kept old hooks shipped the skill-gate ack fix to nobody who synced.
+# A sync that kept old hooks shipped every hook fix to nobody who synced.
 mkdir -p "$CP/.claude/hooks"
 printf '#!/bin/sh\n# old\n' > "$CP/.claude/hooks/skill-gate.sh"
-printf '#!/bin/sh\n# old\n' > "$CP/.claude/hooks/skill-gate-automark.sh"
-printf '# Mine\n\n<!-- claude-skills:tooling:start -->\n- **Ship gate:** old advice\n<!-- claude-skills:tooling:end -->\n' > "$CP/CLAUDE.md"
+printf '#!/bin/sh\n# old\n' > "$CP/.claude/hooks/gauntlet.sh"
+printf '# Mine\n\n<!-- claude-skills:skill-evaluation:start -->\n## Skills\n\nEmit [skills-checked]\n<!-- claude-skills:skill-evaluation:end -->\n\n<!-- claude-skills:tooling:start -->\n- **Ship gate:** old advice\n<!-- claude-skills:tooling:end -->\n' > "$CP/CLAUDE.md"
 cli_run "$CP" --sync >/dev/null
 N=$((N+1))
 if grep -q "The Stop hook runs" "$CP/CLAUDE.md" && ! grep -q "old advice" "$CP/CLAUDE.md" && grep -q "^# Mine" "$CP/CLAUDE.md"; then
   PASS=$((PASS+1)); printf '  ok   %s\n' "--sync rewrites the CLAUDE.md tooling block, keeping the rest"
 else FAIL=$((FAIL+1)); printf '  FAIL %s\n%s\n' "--sync rewrites the CLAUDE.md tooling block, keeping the rest" "$(cat "$CP/CLAUDE.md")"; fi
+N=$((N+1))
+if grep -q "whose description fits" "$CP/CLAUDE.md" && ! grep -q "skills-checked" "$CP/CLAUDE.md"; then
+  PASS=$((PASS+1)); printf '  ok   %s\n' "--sync replaces the old skills ritual in CLAUDE.md"
+else FAIL=$((FAIL+1)); printf '  FAIL %s\n%s\n' "--sync replaces the old skills ritual in CLAUDE.md" "$(cat "$CP/CLAUDE.md")"; fi
 rm -f "$CP/CLAUDE.md"
 N=$((N+1))
-if cmp -s "$CP/.claude/hooks/skill-gate-automark.sh" "$REPO/scripts/skill-gate-automark.sh" \
-   && cmp -s "$CP/.claude/hooks/skill-gate.sh" "$REPO/scripts/skill-gate.sh"; then
-  PASS=$((PASS+1)); printf '  ok   %s\n' "--sync refreshes hooks that are already installed"
+if cmp -s "$CP/.claude/hooks/gauntlet.sh" "$REPO/scripts/gauntlet.sh" && [ ! -e "$CP/.claude/hooks/skill-gate.sh" ]; then
+  PASS=$((PASS+1)); printf '  ok   %s\n' "--sync refreshes installed hooks and deletes the old skill gate"
 else
-  FAIL=$((FAIL+1)); printf '  FAIL %s\n' "--sync refreshes hooks that are already installed"
+  FAIL=$((FAIL+1)); printf '  FAIL %s — %s\n' "--sync refreshes installed hooks and deletes the old skill gate" "$(ls "$CP/.claude/hooks" | tr '\n' ' ')"
 fi
+printf '#!/bin/sh\n# old\n' > "$CP/.claude/hooks/gauntlet.sh"
+cli_run "$CP" --sync >/dev/null
+N=$((N+1))
+if cmp -s "$CP/.claude/hooks/gauntlet.sh" "$REPO/scripts/gauntlet.sh"; then
+  PASS=$((PASS+1)); printf '  ok   %s\n' "a second --sync, with the skill gate gone, still refreshes hooks"
+else FAIL=$((FAIL+1)); printf '  FAIL %s\n' "a second --sync, with the skill gate gone, still refreshes hooks"; fi
 rm -rf "$CP/.claude/hooks"
 
 N=$((N+1))
@@ -173,7 +182,7 @@ old_manifest "$ROOT/clients/app-b"
 old_manifest "$ROOT/app-c/node_modules/some-pkg"
 mkdir -p "$ROOT/not-a-project/src" "$ROOT/app-b-hooks/.claude/hooks"
 old_manifest "$ROOT/app-b-hooks"
-printf '#!/bin/sh\n# old\n' > "$ROOT/app-b-hooks/.claude/hooks/skill-gate.sh"
+printf '#!/bin/sh\n# old\n' > "$ROOT/app-b-hooks/.claude/hooks/gauntlet.sh"
 
 OUT=$( cd "$TMP" && node "$CLI" --local="$REPO" --sync-all="$ROOT" 2>&1 )
 cli_case "every project under the root is synced, nested ones too" "3 of 3 project(s) synced" "$OUT"
@@ -186,7 +195,7 @@ else
   FAIL=$((FAIL+1)); printf '  FAIL %s\n' "a manifest inside node_modules is left alone"
 fi
 N=$((N+1))
-if cmp -s "$ROOT/app-b-hooks/.claude/hooks/skill-gate.sh" "$REPO/scripts/skill-gate.sh" \
+if cmp -s "$ROOT/app-b-hooks/.claude/hooks/gauntlet.sh" "$REPO/scripts/gauntlet.sh" \
    && [ ! -e "$ROOT/app-a/.claude/hooks" ]; then
   PASS=$((PASS+1)); printf '  ok   %s\n' "hooks are refreshed only where they were installed"
 else

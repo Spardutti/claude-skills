@@ -3,31 +3,21 @@ import { join, resolve } from "node:path";
 
 const SKILL_BODY = `## Skills
 
-BEFORE writing ANY code, you MUST:
-
-1. List EVERY skill available: check \`.claude/skills/\` (project) and \`~/.claude/skills/\` (global). The system-reminder's available-skills section is a hint, not the source of truth — if it's missing or empty, still check the directories.
-2. For each skill, write: [skill-name] → ACTIVATE / SKIP — [one-line reason]
-3. Call Skill(name) for every skill marked ACTIVATE
-4. Emit the literal token \`[skills-checked]\` on its own line
-5. Only THEN proceed to implementation
-
-A PreToolUse gate hook blocks Write/Edit/MultiEdit until the \`[skills-checked]\` token appears in your response since the most recent user prompt. The gate fires once per turn — the first blocked edit is the signal to evaluate skills, then retry. If you skip the evaluation, your response is INCOMPLETE and WRONG.`;
+Before you write code, load each skill in \`.claude/skills/\` whose description fits the files you will touch. They hold this team's house style; follow them over your defaults.`;
 
 const FILE_SIZE_BODY = `## File Size Enforcement
 
-- **Never write a file longer than 200 lines of code.** If a file would exceed 200 lines, split it into smaller modules before writing.
-- This rule applies during skill evaluation: if the code you're about to write would exceed 200 lines in any single file, refactor into multiple files first.
-- Skill evaluation must check this limit as part of every ACTIVATE decision.`;
+- **Never write a file longer than 200 lines of code.** If a file would exceed 200 lines, split it into smaller modules before writing.`;
 
 const TOOLING_BODY = `## Claude Skills Tooling
 
 The hooks and skills in \`.claude/\` come from \`@spardutti/claude-skills\`. Facts you need when working with them:
 
 - **Your own skill:** write \`.claude/skills/<name>/SKILL.md\` with \`name\` and \`description\`, then add \`<name>\` to \`"custom"\` in \`.claude/.claude-skills.json\`. Never add it to \`"skills"\`: a sync deletes anything there that is not in the catalog.
-- **Make it mandatory on some files:** put \`gate-paths: "src/**/*.tsx"\` under \`metadata:\`, quoted. A bare top-level \`paths:\` makes Claude Code drop the skill. Add \`tracks: react@19\` to fire only when the project depends on that package.
 - **Hook settings** live in \`.claude/gauntlet.conf\` (shell syntax): \`GAUNTLET_TEST\`, \`GAUNTLET_TYPECHECK\`, \`GAUNTLET_BASE\` (the trunk branch, if not develop/dev/main), \`GAUNTLET_MAX_LINES\`, \`GAUNTLET_KIND_FOLDERS\`, \`GAUNTLET_LAYOUT\`, \`GAUNTLET_IGNORE_FILES\`, \`GAUNTLET_OFF=1\`.
 - **Shipping:** open, merge or release a PR only through the \`/deliver\` command; load it every time, even when you remember the steps. Never run \`ship-gate.sh\` with \`--force\` or \`--baseline\` unless the user asks.
 - **Tests:** The Stop hook runs the changed files' tests when you end your turn. Don't run them yourself to check; run one test file only to see a new test fail first.
+- **Edit rules:** never edit \`.claude/edit-rules.shared.json\`; a sync overwrites it. Switch a shared rule off with \`"off": [id]\` in \`.edit-rules.json\`, or add your own there with \`/add-rule\`.
 - **Never edit \`.claude/hooks/\`** — a sync overwrites it. Update with \`npx @spardutti/claude-skills --sync\`.`;
 
 const BLOCKS = [

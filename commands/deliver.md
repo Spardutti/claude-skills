@@ -3,7 +3,7 @@ name: deliver
 description: "Suggest it to the user once a feature or fix is built and reviewed; start it only when the user asks to ship. Unified git delivery pipeline — gate → commit → PR → merge → release. A quality gate runs first and fixes what it finds; run with no argument (or `deliver pr`) to run through PR creation and stop; `deliver release` runs the full pipeline through the GitHub release."
 category: Workflow
 allowed-tools: Bash, Read, Grep, Glob, Edit, Write, Task, Skill
-requires-agents: [gauntlet-skills, gauntlet-gate, qa-runner]
+requires-agents: [gauntlet-gate, qa-runner]
 requires-commands: [qa-setup]
 argument-hint: "[pr | release] [--force to skip the gate]"
 ---
@@ -29,7 +29,7 @@ Rules that always hold:
 - **Never re-do a satisfied stage** — already committed? start at pr.
 - **Never skip a required stage** — `/deliver release` with uncommitted work runs commit → pr → merge → release first.
 - A merge into the **main** branch always asks for confirmation, even when a target is set.
-- The **gate** (Step 0.5) runs once per invocation, immediately before the **pr** stage — not before commit — unless `--force`. A run that only commits never pays for it. A release gets no skills audit and no bug review: a `chore/release-*` PR gets only the script, and the dev → main PR gets no gate at all.
+- The **gate** (Step 0.5) runs once per invocation, immediately before the **pr** stage — not before commit — unless `--force`. A run that only commits never pays for it. A release gets no bug review: a `chore/release-*` PR gets only the script, and the dev → main PR gets no gate at all.
 
 ## Step 0 — Prechecks and Start Detection
 
@@ -83,17 +83,17 @@ Ask for it earlier with a bare `bash .claude/hooks/ship-gate.sh` when you want t
 findings before the PR.
 
 **Not in full before a release.** A release ships only commits that already passed this
-gate in their own PRs; auditing them again started a skills agent over every file in it.
+gate in their own PRs; reviewing them again re-reads every file in it.
 - **`chore/release-*` → dev** (the bump and changelog): run only the script, for the receipt
-  the PR needs. Skip the skills audit and the bug review.
+  the PR needs. Skip the bug review.
 - **dev → main**: no gate at all, not even the script (release step 4).
 
 This is the one enforcement moment. It does not re-run the test suite: the `gauntlet.sh`
 Stop hook already ran types and tests on every turn. It checks the four things nothing
 else does, and **it fixes what it finds** rather than handing you a list.
 
-Two of the four live in `ship-gate.sh` behind an exit code, and two — the skills audit and the bug review —
-live here, because they are the ones that genuinely need a model.
+The script checks live in `ship-gate.sh` behind an exit code; the bug review and the browser
+check live here, because they need a model.
 
 **Scope** — everything about to ship, and nothing else, in one call after any commits:
 
@@ -102,9 +102,8 @@ bash .claude/hooks/ship-prep.sh scope      # in a worktree: CLAUDE_PROJECT_DIR=<
 ```
 
 It prints `base <sha>`, one line per changed source file with its new-side lines
-(`view/a.gd 8-21,75`, `(new)` for a new file), one `skill <name>: audit <files>` / `skip, …` /
-`decide from its description` line per skill, `diff <file>` and the `review` command, and it
-starts the audit and review steps in the ship log. Every check below uses exactly this scope;
+(`view/a.gd 8-21,75`, `(new)` for a new file), `diff <file>` and the `review` command, and it
+starts the review step in the ship log. Every check below uses exactly this scope;
 never rebuild it, never scan the whole repo.
 
 A `plan none` line means this branch adds files and skipped the registry. Ask the user once:
@@ -113,30 +112,28 @@ continue, or stop and run `/plan-feature`. It never stops the ship by itself.
 Then run the checks **in this order, and no other** — run one after another,
 they cost a ship 5 to 8 minutes:
 
-1. **In one message**, launch every skills audit agent and the bug review.
-   They run in the background. Do not wait for them.
+1. **Launch the bug review** in the background. Do not wait for it.
 2. **While they run**, run the gate script. Fix its survivors and re-run it until it passes.
    A file over the limit or in the wrong folder still stops the ship.
-3. **When the audit and the review are back**, fix what they found, in one pass. Their
-   steps end in the ship log by themselves.
+3. **When the review is back**, fix what it found, in one pass. Its step ends in the
+   ship log by itself.
 4. **Run the gate script once more**, because those fixes changed files.
 5. **The browser check**, last, on the code that will ship. See below.
 
 **A `gate agent` line** means the user set `GAUNTLET_SUBAGENTS=1`. Then the gate script runs
 in a `gauntlet-gate` agent, and the order changes so it really runs beside the review:
 
-1. **In one message**, launch the `gauntlet-gate` agent with the exact gate command and every
-   skills audit agent, all in the background. Only then run the bug review: it holds this chat
-   until it finishes.
-2. **Edit nothing until the gate agent reports.** Then fix its survivors and every audit and
-   review finding in one pass.
+1. **Launch the `gauntlet-gate` agent** with the exact gate command, in the background. Only
+   then run the bug review: it holds this chat until it finishes.
+2. **Edit nothing until the gate agent reports.** Then fix its survivors and every review
+   finding in one pass.
 3. **Launch the `gauntlet-gate` agent once more.** Unchanged files keep their result, so this
    run covers only what the fixes touched.
 4. **The browser check**, last, as below.
 
 The agent only runs and reports; you fix every finding. Without the line, run the script yourself as below.
 
-**Log every finding the moment you settle it** — survivor, audit point or review finding:
+**Log every finding the moment you settle it** — survivor or review finding:
 `node .claude/hooks/ship-log.mjs finding '<json>'` (shape in The ship log; in a worktree:
 `CLAUDE_PROJECT_DIR=<worktree> node …`). With the log off
 these commands do nothing, so never skip them.
@@ -205,49 +202,12 @@ when the implementation is removed**. A test that passes without the code assert
 nothing and is worse than the gap it filled: throw it out and report the gap instead.
 Re-run the script rather than declaring it fixed. Stop after **two** attempts at a gap.
 
-### The skills audit — one `gauntlet-skills` agent per applicable skill
-
-This step was described in this file for months and never written, so it never ran. Four
-forms shipped on `useActionState` in a repo whose React skill routes to a `FORMS.md`
-saying React Hook Form is the default. Nothing opened it, because nothing was asked to.
-
-**This is the only check that covers code the session did not write.** The `skill-gate.sh`
-hook fires on Write/Edit/Bash, so a file that arrived in the tree some other way — written
-before the gate existed, by another session, or by hand — reaches the commit having never
-met a skill. The ship scope is where that is caught, or nowhere.
-
-1. Take the skills from `ship-prep.sh scope`. No `skill` lines → say so and skip to Result.
-   `audit` → run it on the files it names. `skip` → not run; say so in one line.
-   `decide from its description` → read that skill's `description` and decide against the scope.
-2. Launch every audited skill **in the same message as the bug review**, so
-   they all run at once, one `gauntlet-skills` agent per skill. Pass each exactly what its Input section asks for:
-   the `SKILL.md` path, the changed files that skill applies to with their line ranges,
-   and the `diff` file. One skill per agent — an agent given two skills
-   half-reads both.
-3. Wait for all of them. Each returns JSON with `violations`.
-
-Then **fix what they found**, in the code, the same way you fix what the
-script found. Do not hand the user a list and continue.
-
-- Apply each violation's `fix` where you agree with it. Editing a file invalidates the
-  ship-gate receipt, so re-run `ship-gate.sh` afterwards — that is the design, not a
-  problem.
-- Where you disagree, say which violation and why, and leave the code alone. The agent
-  audits a diff without knowing the conversation; it can be wrong.
-- A violation you cannot fix without a design decision — a form that should be rebuilt on
-  a different library, a file that needs splitting — **stops the ship**. That is the
-  user's call, not a silent one.
-
-Never audit a skill yourself instead of launching its agent. The point of the subagent is
-that it reads the skill fresh, with no memory of having decided earlier that the skill did
-not apply — which is exactly the failure this step exists to catch.
-
 ### The bug review — one `/code-review` round
 
 The other checks ask whether the code follows the rules and whether the tests notice a
 change. None asks whether the logic is right: a test that expects the wrong answer passes mutation.
 
-Run it once, in the same message that launches the skills audit, through the Skill tool:
+Run it once, through the Skill tool:
 
 ```
 /code-review medium origin/<base>...<branch>
@@ -422,12 +382,12 @@ run from the main folder, it logs to the main folder's branch and splits the shi
 
 - `ship-prep.sh start` opens the log for you; never run `start` yourself. A ship left open
   by an interrupted run is saved as abandoned, so it never mixes into this one.
-- `ship-prep.sh scope` logs `step audit start` and `step review start`; each finished audit and review logs its own end.
+- `ship-prep.sh scope` logs `step review start`; the finished review logs its own end.
 - `finding '<json>'` once for every finding you fixed, refuted or left, from any check:
   `{"by":"review","what":"<one line>","file":"<path>","verdict":"confirmed","fixed":true}`.
-  `by` is `mutation`, `length`, `structure`, `audit:<skill>`, `review` or `qa`. `verdict` is
+  `by` is `mutation`, `length`, `structure`, `review` or `qa`. `verdict` is
   `confirmed` (a test or the gate proved it), `refuted` (a test showed it is not a bug, or
-  you disagree with an audit point, with the reason in `"note"`), `unconfirmed` (no test can
+  you disagree with a finding, with the reason in `"note"`), `unconfirmed` (no test can
   show it) or `skipped` (sorted out before testing, with `"note":"<kind> — <reason>"`).
 - `pr <number>` right after the PR is created, or `end "<why>"` when the run stops before one.
   A log left open is closed at its PR by the next `/deliver` in this repo.
@@ -449,12 +409,9 @@ run from the main folder, it logs to the main folder's branch and splits the shi
 - NEVER merge a PR that is a draft, has conflicts, has failing CI, or is missing required reviews — stop and report.
 - NEVER squash the release PR into main — use a merge commit so the feature history survives for future changelog/version detection.
 - NEVER cut a `release/*` branch or back-merge main into dev — the version bump reaches main only through dev, so main never holds a commit dev lacks.
-- NEVER run the skills audit or the bug review on a `chore/release-*` branch or a dev → main PR — their commits already passed them.
+- NEVER run the bug review on a `chore/release-*` branch or a dev → main PR — their commits already passed them.
 - NEVER interpolate a branch name, tag, version, or title containing shell metacharacters (`` ` ``, `$(`, `;`, `&&`, `|`) into a command — pass interpolated values as single-quoted literals, pass PR/release bodies via `--body-file`/stdin, and abort if such a value contains metacharacters.
-- ALWAYS run the skills audit — one `gauntlet-skills` agent per applicable skill, all launched in one message. NEVER audit a skill yourself instead: the agent reads it fresh, with no memory of having decided it did not apply.
-- NEVER skip a skill because the diff "looks fine" — skip it only when no file in the ship scope matches it, and say which you skipped.
-- ALWAYS fix what the audit finds, re-running `ship-gate.sh` afterwards because the edits invalidate its receipt; a violation needing a design decision stops the ship rather than being noted and passed.
-- ALWAYS run `/code-review medium origin/<base>...<branch>` once after the skills audit, and NEVER a second round on its own fixes.
+- ALWAYS run `/code-review medium origin/<base>...<branch>` once, and NEVER a second round on its own fixes.
 - NEVER change code for a review finding before a test shows the bug; a finding no test can show is listed, not fixed.
 - ALWAYS sort review findings before testing: decided, old code, cost, out of scope and tooling are listed as skipped, never tested. Not sure it fits → test it.
 - ALWAYS log every finding once, with its verdict, the moment you settle it, and close the log with `pr` or `end`. The calls do nothing when the log is off.

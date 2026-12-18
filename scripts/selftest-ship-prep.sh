@@ -60,15 +60,10 @@ rm -f "/tmp/claude-ship-$(printf '%s %s' "$(cd "$(git rev-parse --git-common-dir
 bash "$SP" start | head -1 >/dev/null
 sl_ok "start piped into head still sets the mark" bash "$HERE/ship-mark.sh" check
 
-mkdir -p .claude/skills/ts .claude/skills/sql .claude/skills/plain
-printf -- '---\nname: ts\nmetadata:\n  gate-paths: "*.ts"\n---\n' > .claude/skills/ts/SKILL.md
-printf -- '---\nname: sql\nmetadata:\n  gate-paths: "*.rb"\n---\n' > .claude/skills/sql/SKILL.md
-printf -- '---\nname: plain\n---\n' > .claude/skills/plain/SKILL.md
+mkdir -p .claude/skills/ts; printf -- '---\nname: ts\n---\n' > .claude/skills/ts/SKILL.md
 out=$(bash "$SP" scope 2>&1); rc=$?
 prep_has "scope prints the gate's scope" "$out" "$(printf 'src/b.ts\t1-3 (new)')"
-prep_has "a skill whose paths match is audited, with its files" "$out" "skill ts: audit $(printf '%s\n' src/a.test.ts src/a.ts src/b.ts src/c.ts 'src/my file.ts' | sort | paste -sd' ' -)"
-prep_has "a skill whose paths match nothing is skipped" "$out" "skill sql: skip, no changed file matches *.rb"
-prep_has "a skill with no paths is left to its description" "$out" "skill plain: decide from its description"
+N=$((N+1)); case "$out" in *"skill "*) FAIL=$((FAIL+1)); echo "  FAIL scope names no skill to audit — $out" ;; *) PASS=$((PASS+1)); echo "  ok   scope names no skill to audit" ;; esac
 prep_has "it names the review to run" "$out" "review /code-review medium origin/develop...feat/p"
 sl_ok "with GAUNTLET_SUBAGENTS unset, the gate stays in the main chat" test -z "$(printf '%s\n' "$out" | grep -x 'gate agent')"
 echo 'GAUNTLET_SUBAGENTS=1' > .claude/gauntlet.conf
@@ -81,9 +76,9 @@ sl_ok "the diff file holds a committed and an untracked file" test -n "$(grep -l
 sl_ok "a path with a space reaches the diff" test -n "$(grep -l '^+m$' "$DIFF" 2>/dev/null)"
 out=$(CLAUDE_PROJECT_DIR="$PWD/src" bash "$SP" scope 2>&1); SUBDIFF=$(printf '%s\n' "$out" | sed -n 's/^diff //p')
 sl_ok "from a project in a subfolder the diff still holds the files" test -n "$(grep -l 'b2' "$SUBDIFF" 2>/dev/null)"
-sl_is "the audit and review steps are started" "$HOME/.claude/ship-logs/open/prep-origin__feat-p.json" 'r.steps.audit.start && r.steps.review.start'
+sl_is "only the review step is started" "$HOME/.claude/ship-logs/open/prep-origin__feat-p.json" '!r.steps.audit && r.steps.review.start'
 git checkout -qb chore/release-v9; bash "$SP" start >/dev/null 2>&1; bash "$SP" scope >/dev/null 2>&1
-sl_ok "a release branch opens no log, so it starts no audit or review step" test ! -e "$HOME/.claude/ship-logs/open/prep-origin__chore-release-v9.json"
+sl_ok "a release branch opens no log, so it starts no review step" test ! -e "$HOME/.claude/ship-logs/open/prep-origin__chore-release-v9.json"
 git checkout -q feat/p
 git checkout -q --detach
 out=$(bash "$SP" start 2>&1); rc=$?

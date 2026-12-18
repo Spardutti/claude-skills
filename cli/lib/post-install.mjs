@@ -3,14 +3,12 @@
 // project does not have. Lifted out of a 270-line main() — these two are a
 // phase of their own, they run only when something was installed, and neither
 // decides what gets installed.
-import { confirm } from "@inquirer/prompts";
-import { YES, confirmOrDefault } from "./answers.mjs";
+import { confirmOrDefault } from "./answers.mjs";
 import chalk from "chalk";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { setupHook, detectStack } from "./setup-hook.mjs";
 import { readDefaults, writeGauntletConf } from "./gauntlet-conf.mjs";
-import { autoModeRuleStatus, writeAutoModeRule } from "./auto-mode.mjs";
 import { reportToolNeeds } from "./tool-needs.mjs";
 import { scaffoldStryker } from "./scaffold-stryker.mjs";
 import { setupClaudeMd } from "./setup-claude-md.mjs";
@@ -32,46 +30,11 @@ export async function runPostInstall({ CWD, selectedSkills, selectedCommands }) 
   // The gauntlet guards any repo with a test runner, commands-only installs included.
   // A project installed before without hooks declined them, as --sync also assumes.
   const declined = existsSync(join(CWD, ".claude", ".claude-skills.json"))
-    && !existsSync(join(CWD, ".claude", "hooks", "skill-gate.sh"));
+    && !existsSync(join(CWD, ".claude", "hooks", "gauntlet.sh"));
   if (!declined && (selectedSkills.length > 0 || selectedCommands.length > 0)) {
     console.log();
     await setupHook();
     await setupClaudeMd();
-
-    // In auto mode the classifier denies the gate's ack, and it only reads
-    // autoMode.allow from the user's own ~/.claude/settings.json. Without this
-    // the gate cannot be satisfied at all, and the session cannot fix it
-    // either — an agent editing permission settings is denied by the same
-    // classifier. The installer is the only thing here running as the user.
-    const autoModeStatus = await autoModeRuleStatus();
-    if (autoModeStatus === "unreadable") {
-      console.log();
-      console.log(`  ${chalk.yellow("!")} ${chalk.dim("~/.claude/settings.json is not valid JSON — skipping the auto mode rule.")}`);
-    } else if (autoModeStatus !== "current") {
-      console.log();
-      console.log(chalk.dim("  Auto mode's classifier denies the gate's acknowledgement files, and"));
-      console.log(chalk.dim("  clearing that needs a rule in your own ~/.claude/settings.json. Claude"));
-      console.log(chalk.dim("  cannot add it — editing permission settings is denied to agents too."));
-      const addRule = !YES && await confirm({
-        message:
-          autoModeStatus === "stale"
-            ? "Update the auto mode allow rule in ~/.claude/settings.json? (Recommended)"
-            : "Add an auto mode allow rule to ~/.claude/settings.json? (Recommended)",
-        default: true,
-      });
-      if (addRule) {
-        try {
-          const written = await writeAutoModeRule();
-          console.log(`  Settings updated: ${written}`);
-        } catch (err) {
-          console.log(`  ${chalk.yellow("!")} ${chalk.dim(err.message)}`);
-        }
-      } else if (YES) {
-        console.log(`  ${chalk.yellow("!")} ${chalk.dim("--yes skipped the auto mode rule. Run the installer once without --yes to add it.")}`);
-      } else {
-        console.log(`  ${chalk.dim("Skipped. In auto mode the gate will block until you add it via /permissions.")}`);
-      }
-    }
 
     // Report what the gauntlet will actually run, so a silent no-op is visible.
     // This asks the installed hook itself — never a second copy of its logic.

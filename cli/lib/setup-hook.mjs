@@ -1,6 +1,6 @@
-import { registerHooks } from "./hook-settings.mjs";
+import { LEGACY_HOOK_FILENAMES, registerHooks } from "./hook-settings.mjs";
 import { writeBaselines, writeSharedRules } from "./project-files.mjs";
-import { mkdir, writeFile, readFile, chmod, unlink } from "node:fs/promises";
+import { mkdir, writeFile, readFile, chmod, rm } from "node:fs/promises";
 import { join, resolve, dirname } from "node:path";
 import { spawn } from "node:child_process";
 import { homedir } from "node:os";
@@ -11,11 +11,6 @@ import { homedir } from "node:os";
 // disk, never pasted in here. What each one does is documented at the top of
 // its own file:
 //
-//   skill-gate.sh             PreToolUse — blocks edits until the skills the
-//                             edited file's stack demands are loaded
-//   skill-gate-automark.sh    PostToolUse on Skill — records what was loaded
-//   skill-application-gate.sh PreToolUse — requires each loaded skill to be
-//                             explicitly applied before the first edit
 //   gauntlet.sh               Stop — fast typecheck and tests on the diff
 //   ship-gate.sh              file length and mutation, behind an exit code
 //   gate-config.sh            sourced by ship-gate.sh — shared helpers
@@ -25,7 +20,6 @@ import { homedir } from "node:os";
 //   ship-prep.sh              run by /deliver and /plan-feature — prechecks, scope, qa
 //   version-check.sh          SessionStart — a line when a newer catalog exists
 //   skill-flags-record.sh     SubagentStop — logs each skills-audit verdict
-//   skill-report.mjs          read by /skill-report — tallies that log
 //   diary-check.mjs           run by /deliver — says when /add-rule has repeats to look at
 //   correction-scan.mjs       run by /dream — finds corrections in the chats
 //   ship-log.mjs              the /deliver log, when GAUNTLET_SHIP_LOG=1 — every gate run
@@ -38,9 +32,6 @@ import { homedir } from "node:os";
 //   barrel-check.mjs          run by ship-gate-structure.sh — no folder index barrels
 //   stryker-batch-*.mjs       handed to Stryker by ship-gate.sh — one test load per batch of mutants
 
-const GATE_FILENAME = "skill-gate.sh";
-const AUTO_MARK_FILENAME = "skill-gate-automark.sh";
-const APPLICATION_GATE_FILENAME = "skill-application-gate.sh";
 const GAUNTLET_FILENAME = "gauntlet.sh";
 const SHIP_GATE_FILENAME = "ship-gate.sh";
 const GATE_CONFIG_FILENAME = "gate-config.sh";
@@ -51,7 +42,6 @@ const SHIP_GATE_HELPER_FILENAMES = ["ship-gate-mutmut.sh", "ship-gate-agents.sh"
 const SHIP_GATE_HOOK_FILENAME = "ship-gate-hook.sh";
 const VERSION_CHECK_FILENAME = "version-check.sh";
 const SKILL_FLAGS_FILENAME = "skill-flags-record.sh";
-const SKILL_REPORT_FILENAME = "skill-report.mjs";
 const EDIT_CHECK_FILENAME = "edit-check.sh";
 const BASH_CHECK_FILENAME = "bash-check.sh";
 const LOCK_CHECK_FILENAME = "lock-check.sh";
@@ -71,8 +61,6 @@ const SHIP_PREP_FILENAME = "ship-prep.sh";
 const REGISTRY_FILENAMES = ["registry.mjs", "registry-lib.mjs"];
 const STRYKER_BATCH_RUNNER_FILENAME = "stryker-batch-runner.mjs";
 const STRYKER_BATCH_WORKER_FILENAME = "stryker-batch-worker.mjs";
-const LEGACY_EVAL_FILENAME = "skill-forced-eval-hook.sh";
-const LEGACY_AUDIT_RUNNER_FILENAME = "skill-audit-runner.sh";
 
 // The hook scripts used to live here as template literals — a second copy of
 // every file in scripts/, which is why preflight needed a step to check the two
@@ -126,9 +114,6 @@ export async function setupHook(targetDir = process.cwd()) {
 
   await mkdir(hooksDir, { recursive: true });
   for (const name of [
-    GATE_FILENAME,
-    AUTO_MARK_FILENAME,
-    APPLICATION_GATE_FILENAME,
     GAUNTLET_FILENAME,
     SHIP_GATE_FILENAME,
     GATE_CONFIG_FILENAME,
@@ -139,7 +124,6 @@ export async function setupHook(targetDir = process.cwd()) {
     SHIP_GATE_HOOK_FILENAME,
     VERSION_CHECK_FILENAME,
     SKILL_FLAGS_FILENAME,
-    SKILL_REPORT_FILENAME,
     EDIT_CHECK_FILENAME,
     BASH_CHECK_FILENAME,
     LOCK_CHECK_FILENAME,
@@ -165,20 +149,12 @@ export async function setupHook(targetDir = process.cwd()) {
     await chmod(dest, 0o755);
   }
 
-  // Remove the legacy audit-runner hook file from prior installs (2.3.x).
-  try {
-    await unlink(join(hooksDir, LEGACY_AUDIT_RUNNER_FILENAME));
-  } catch {
-    // not present — fine
-  }
+  for (const name of [...LEGACY_HOOK_FILENAMES, "skill-report.mjs"]) await rm(join(hooksDir, name), { force: true });
 
   writeSharedRules(resolved);
   writeBaselines(resolved, hooksDir);
   await registerHooks(settingsPath);
 
-  console.log(`  Hook installed: .claude/hooks/${GATE_FILENAME}`);
-  console.log(`  Hook installed: .claude/hooks/${AUTO_MARK_FILENAME}`);
-  console.log(`  Hook installed: .claude/hooks/${APPLICATION_GATE_FILENAME}`);
   console.log(`  Hook installed: .claude/hooks/${GAUNTLET_FILENAME}`);
   console.log(`  Installed: .claude/hooks/${SHIP_GATE_FILENAME} (used by /deliver)`);
   console.log(`  Hook installed: .claude/hooks/${SHIP_GATE_HOOK_FILENAME}`);

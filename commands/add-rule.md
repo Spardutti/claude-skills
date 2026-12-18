@@ -1,6 +1,6 @@
 ---
 name: add-rule
-description: "Turn a mistake Claude keeps making — from /code-review, the skills audit or the ship gate — into a check on every edit: a text rule when a pattern can catch it, a lesson shown on matching files when it needs judgment. Both live in .edit-rules.json, never in CLAUDE.md"
+description: "Turn a mistake Claude keeps making — from /code-review or the ship gate — into a check on every edit: a text rule when a pattern can catch it, a lesson shown on matching files when it needs judgment. Both live in .edit-rules.json, never in CLAUDE.md"
 category: Workflow
 allowed-tools: Bash(node .claude/hooks/lint-ratchet.mjs*), Bash(node scripts/lint-ratchet.mjs*), Bash(node .claude/hooks/diary-check.mjs*), Bash(node scripts/diary-check.mjs*), Bash(git *), Read, Grep, Glob, Edit, Write
 argument-hint: "[the mistake, in plain words] — none reads the saved review findings"
@@ -18,10 +18,9 @@ in the claude-skills repo itself.
 
 ## Step 0 — No argument: find what keeps coming back
 
-Three diaries record findings: `.claude/review-findings.jsonl` (every `/code-review` run as a
-subagent), `.claude/skill-flags.jsonl` (every `/deliver` skills audit) and
-`.claude/gate-findings.jsonl` (every ship gate FAIL: test gaps, surviving mutants, misplaced files).
-Read them through the script, which drops clean audits and trunk re-runs, then reset the count:
+Two diaries record findings: `.claude/review-findings.jsonl` (every `/code-review` run as a
+subagent) and `.claude/gate-findings.jsonl` (every ship gate FAIL: test gaps, surviving mutants,
+misplaced files). Read them through the script, which drops trunk re-runs, then reset the count:
 
 ```bash
 node .claude/hooks/diary-check.mjs --entries

@@ -2,8 +2,6 @@
 name: frontend
 category: Frontend
 description: "Use when writing or editing frontend code: React components, data loading, saving, forms, dialogs, styling. Holds this team's stack and how it builds screens: Base UI + shadcn, TanStack Query with a query key factory, Suspense around data areas, react-hook-form, theme tokens only. Not a React tutorial."
-metadata:
-  gate-paths: "**/*.tsx, **/*.jsx"
 ---
 
 # Frontend

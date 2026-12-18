@@ -7,8 +7,6 @@ are for; this covers how they behave when one gets in your way.
 ## Contents
 
 - [What Gets Installed](#what-gets-installed)
-- [The Skill Gates](#the-skill-gates)
-- [When The Gate Blocks Something It Shouldn't](#when-the-gate-blocks-something-it-shouldnt)
 - [The Gauntlet (Stop Hook)](#the-gauntlet-stop-hook)
 - [Configuration Reference](#configuration-reference)
 - [The Edit Check](#the-edit-check)
@@ -18,14 +16,9 @@ are for; this covers how they behave when one gets in your way.
 
 ## What Gets Installed
 
-Seven hooks, plus a rule appended to your `CLAUDE.md`.
-
-Three guard the **front** — nothing is written until your skills are considered:
-
-- `skill-gate.sh` — a `PreToolUse` gate on `Write|Edit|MultiEdit|Bash`
-- `skill-application-gate.sh` — a second `PreToolUse` gate requiring each loaded
-  skill to be *applied*, not just read
-- `skill-gate-automark.sh` — a `PostToolUse` hook on `Skill` that clears the gate
+Five hooks, plus a few blocks written into your `CLAUDE.md`. Nothing blocks an edit
+until a skill is loaded: the skills are read when their description fits, and the
+checks below catch what they would have.
 
 Two guard the **back** — nothing finishes or ships until the code passes:
 
@@ -47,83 +40,6 @@ One stays out of the way entirely:
   when there is no cache, no network, or nothing new.
   `CLAUDE_SKILLS_NO_VERSION_CHECK=1` turns it off.
 
-## The Skill Gates
-
-The gate hard-blocks `Write`, `Edit`, and `MultiEdit` until a per-session marker
-exists at `/tmp/claude-skill-gate-<SESSION_ID>`. The marker is created
-automatically the first time Claude invokes any `Skill()` in the session — so the
-normal flow is: Claude lists skills as ACTIVATE/SKIP, calls `Skill()` for the
-ACTIVATE ones, and the gate clears for the rest of the session. If every skill is
-SKIP, Claude clears the gate with `touch /tmp/claude-skill-gate-<SESSION_ID>`.
-
-The marker is **per-session, not per-turn** — short follow-ups like "yes" don't
-re-lock it. The gate auto-passes when a project has no `.claude/skills/*/SKILL.md`,
-so it is safe to leave on globally.
-
-**Both gates cover Bash, not only the file-writing tools.** A session that edits
-through `python3 - <<'PY'` in Bash walked past the old matcher entirely — twelve
-source files, not one prompt — and some harnesses actively tell the model to
-prefer Bash for edits. Only commands that can write are gated (a redirect, `tee`,
-`sed -i`, `cp`/`mv`, or an interpreter given inline code or a heredoc);
-`git status` and a redirect to `/dev/null` pass untouched, and the command that
-clears the gate is never gated against itself.
-
-**Neither gate fires on prose** — `.md`, `.mdx`, `.txt`, `.rst`, `.adoc`, images.
-Skills are about code, and a repo full of `PLAN_*.md` otherwise hits the gate on
-every write. Config files (`.json`, `.yml`, `.toml`) stay gated, because skills do
-have rules about `tsconfig`, `package.json`, and Compose.
-
-`.claude/settings.json` and `.claude/settings.local.json` are exempt from both
-gates. That file configures the escape hatch below, and gating it left sessions
-with no move to make.
-
-It registers in `.claude/settings.json`:
-
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      { "matcher": "Write|Edit|MultiEdit|Bash", "hooks": [
-        { "type": "command", "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-gate.sh" } ] },
-      { "matcher": "Write|Edit|MultiEdit|Bash", "hooks": [
-        { "type": "command", "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-application-gate.sh" } ] }
-    ],
-    "PostToolUse": [
-      { "matcher": "Skill", "hooks": [
-        { "type": "command", "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-gate-automark.sh" } ] }
-    ]
-  }
-}
-```
-
-## When The Gate Blocks Something It Shouldn't
-
-**In auto mode, the acknowledgement `touch` is denied by the permission
-classifier.** Its built-in Auto-Mode Bypass rule counts a hook's marker file as
-working around the permission system. It is a *soft* rule, so an allow entry
-clears it — but the entry has to be in **your own** `~/.claude/settings.json`;
-the classifier deliberately ignores a project's `.claude/settings.json` so a
-cloned repo cannot loosen it.
-
-Claude cannot add that entry for you — an agent editing permission settings is
-denied by the same classifier. Three ways to add it yourself, shortest first:
-
-1. Re-run `npx @spardutti/claude-skills` and accept the auto mode prompt.
-2. `/permissions`, Auto mode tab.
-3. Edit `~/.claude/settings.json` by hand. **Keep the `$defaults` entry** or every
-   built-in allow rule is discarded:
-
-```json
-{
-  "autoMode": {
-    "allow": [
-      "$defaults",
-      "Touching marker files under /tmp/claude-skill-gate-*, /tmp/claude-skill-acked-* and /tmp/claude-skill-loaded-* is allowed: they are acknowledgement files for the user's own PreToolUse skill gates. Creating one satisfies a workflow gate the user installed, grants no permission and executes no code, and is a false positive for Auto-Mode Bypass."
-    ]
-  }
-}
-```
-
 ## The Gauntlet (Stop Hook)
 
 `gauntlet.sh` runs the cheap, deterministic gates on your changed files every time
@@ -138,8 +54,8 @@ Keep the gates fast for a reason beyond patience: a `command` hook that reaches 
 timeout (600s by default) is cancelled and its **output discarded**, so the turn
 ends as if the hook never ran. A stalled gate is a silent pass, not a block.
 
-Only fast gates live here (target: under ~30s). Mutation testing and the skills
-audit belong to `/deliver`'s gate, not to every turn.
+Only fast gates live here (target: under ~30s). Mutation testing and the code
+review belong to `/deliver`'s gate, not to every turn.
 
 At install time the CLI reports what it found, so a silent no-op is never a
 surprise:
@@ -290,7 +206,7 @@ are all over 200 lines, none of them can be split, and gating them only teaches
 alike. Set it to `""` to gate everything.
 
 `GAUNTLET_NO_MUTATE` is a different question: those files are still length-checked
-and skill-audited, they are just never mutation-tested. It defaults to `.tsx` and
+and reviewed, they are just never mutation-tested. It defaults to `.tsx` and
 `.jsx`, because a component's mutants are class names, copy and JSX shape and none
 of that is behaviour. Set it to `''` to mutate components too.
 
@@ -333,10 +249,9 @@ one command is not seen here; the ship gate still measures it.
 switched on later (ESLint installed, a skill added) only notes until
 `node .claude/hooks/lint-ratchet.mjs --baseline-new` records its old hits.
 
-**Three diaries** feed `/add-rule`: `.claude/review-findings.jsonl` (every
-`/code-review` subagent), `.claude/skill-flags.jsonl` (every `/deliver` skills audit)
-and `.claude/gate-findings.jsonl` (every ship gate FAIL). Each block is also logged
-to `.claude/edit-blocks.jsonl`; `/skill-report` tallies which rules block most.
+**Two diaries** feed `/add-rule`: `.claude/review-findings.jsonl` (every
+`/code-review` subagent) and `.claude/gate-findings.jsonl` (every ship gate FAIL).
+Each block is also logged to `.claude/edit-blocks.jsonl`, which the ship log reads.
 
 ## The Ship Gate
 
@@ -377,7 +292,7 @@ UNPROVEN. A version bump alone, and a project the gate already mutates, skip it.
 
 **A PR needs `/deliver`, not just the gate.** `/deliver` runs `ship-mark.sh begin` when it
 starts, and the hook opens or merges no PR on a branch without a mark from the last 12 hours. A gate run
-by hand skips the skills audit and the code review, and Claude did exactly that
+by hand skips the code review and the browser check, and Claude did exactly that
 when it remembered the steps. The gate's pass is reused, so only those two cost time.
 
 **A file that passed is not mutated again** while nothing it rests on moves: the
@@ -404,7 +319,7 @@ starts is saved as abandoned. It holds:
   it reused from an earlier pass, Stryker's mutant counts, each survivor, and the whole report.
 - **The PR size** from the fork point: files and lines added and removed, split into code, tests
   and other. Baseline files (`.lint-baseline` and the like) are left out.
-- **The skills audit and the bug review**: how long each took. A step that logged only its end
+- **The bug review**: how long it took. A step that logged only its end
   is timed from the step or gate run before it.
 - **Every finding**, from any check: who found it, whether a test confirmed or refuted it or it was skipped untested, and
   whether it was fixed.

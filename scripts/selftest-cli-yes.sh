@@ -21,12 +21,14 @@ else FAIL=$((FAIL+1)); printf '  FAIL %s — exit %s: %s\n' "--stacks --yes fini
 manifest_has "it installs the stack's skills" "$CY" backend database
 manifest_has "and every foundation skill" "$CY" code-structure testing-best-practices
 manifest_has "and the commands" "$CY" deliver.md
-cli_case "it says it skipped the auto mode rule" "--yes skipped the auto mode rule" "$OUT"
 N=$((N+1))
 if grep -qs autoMode "$HOME/.claude/settings.json"; then FAIL=$((FAIL+1)); printf '  FAIL %s\n' "--yes leaves ~/.claude/settings.json alone"
 else PASS=$((PASS+1)); printf '  ok   %s\n' "--yes leaves ~/.claude/settings.json alone"; fi
 
+printf '#!/bin/sh\n# old\n' > "$CY/.claude/hooks/gauntlet.sh"
 yes_run "$CY" --stacks=frontend --yes >/dev/null
+N=$((N+1)); if cmp -s "$CY/.claude/hooks/gauntlet.sh" "$REPO/scripts/gauntlet.sh"; then PASS=$((PASS+1)); echo "  ok   a re-install refreshes the hooks it installed before"
+else FAIL=$((FAIL+1)); echo "  FAIL a re-install refreshes the hooks it installed before"; fi
 manifest_has "a second stack adds to the first" "$CY" backend database frontend
 
 CB="$TMP/cli_yes_bad"; rm -rf "$CB"; mkdir -p "$CB"
