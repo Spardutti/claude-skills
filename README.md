@@ -224,6 +224,7 @@ node ~/projects/claude-skills/cli/bin/cli.mjs --local
 skills/        Skill playbooks — some are bundles (SKILL.md + on-demand reference files)
 commands/      Slash commands installed to .claude/commands/
 agents/        Subagent definitions — commands declare which they need via requires-agents
+rules/         Shared edit rules: general.json for every project, one file per skill
 scripts/       validate-skills.mjs — checks skill length caps and reference integrity
                gauntlet.sh — the Stop-hook verification gates, embedded by the CLI
                ship-gate.sh — /deliver's file-length, folder-structure and mutation checks, behind an exit code

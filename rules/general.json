@@ -1,0 +1,83 @@
+{
+  "text": [
+    {
+      "id": "no-file-header",
+      "files": "\\.(sh|mjs|js|jsx|ts|tsx|py)$",
+      "pattern": "^(?:#!.*\\n)?\\s*(?:#(?![!]|\\s*shellcheck)|//(?!\\s*@ts-|\\s*eslint)|/\\*(?!\\s*eslint))",
+      "message": "The file opens with a header comment. Delete it; put the why in the commit message.",
+      "bad": "#!/usr/bin/env bash\n# line-limit.sh — the 200-line rule\nset -u\n",
+      "good": "#!/usr/bin/env bash\n# shellcheck disable=SC2034\nset -u\n"
+    },
+    {
+      "id": "no-python-file-header",
+      "files": "\\.py$",
+      "pattern": "^\"\"\"",
+      "message": "No file header docstring: put what the script does in --help or the commit, and start the file with its imports.",
+      "bad": "\"\"\"Writes the report as one CSV row per order.\"\"\"\nimport csv",
+      "good": "import csv\nimport sys"
+    },
+    {
+      "id": "comment-max-two-lines",
+      "files": "\\.(ts|tsx|mjs|js)$",
+      "pattern": "/\\*\\*?(?:[ \\t]*\\n(?:[ \\t]*\\*(?!/)(?:(?!\\*/)[^\\n])*\\n){2}|[ \\t]*[^\\s*](?:(?!\\*/)[^\\n])*\\n[ \\t]*\\*(?!/)(?:(?!\\*/)[^\\n])*\\n)[ \\t]*\\*(?!/)[^\\n]*|(?:^[ \\t]*//[^\\n]*\\n){3}",
+      "flags": "m",
+      "message": "A comment is at most two lines. Move the rest to the commit message or the docs, or rename the code so it needs less.",
+      "bad": "/**\n * Picks the items to show on the list.\n *\n * Only items with no parent are offered.\n */",
+      "good": "/** Shared by the editor and the preview so typed and saved text look the same. */"
+    },
+    {
+      "id": "export-doc-one-line",
+      "files": "\\.(ts|tsx|mjs|js)$",
+      "pattern": "/\\*\\*(?:[ \\t]*\\n|[ \\t]*[^\\s*](?:(?!\\*/)[^\\n])*\\n)(?:[ \\t]*\\*(?!/)(?:(?!\\*/)[^\\n])*\\n)*[ \\t]*\\*?[^\\n]*\\*/[ \\t]*\\n(?:[ \\t]*\\n)*[ \\t]*export\\b",
+      "message": "A doc comment on an exported function, class or const is one line: /** ... */. Cut it, or drop it if the name already says it.",
+      "bad": "/**\n * Plain-text paste with one paragraph per line, like ProseMirror's default, except a\n * blank line stays as an empty paragraph instead of being merged away.\n */\nexport function parsePastedText() {}",
+      "good": "/** ProseMirror's plain-text paste, except a run of blank lines stays as one empty paragraph. */\nexport function parsePastedText() {}"
+    },
+    {
+      "id": "no-comment-in-tiny-file",
+      "files": "\\.(ts|tsx|js|mjs|rs|lua)$",
+      "pattern": "(?<![\\s\\S])(?!(?:[^\\n]*\\n){21})[\\s\\S]*?^[ \\t]*(?://|/\\*|--)",
+      "flags": "m",
+      "message": "A file of 20 lines or fewer has no room for a comment under the 5% budget; delete it and let the names say it.",
+      "bad": "import { SIZES, type Size } from \"./sizes\";\n\n/** Saved text back to a size; anything else is null. */\nexport function parseSize(saved: string): Size | null {\n  return SIZES.find((size) => size === saved) ?? null;\n}\n",
+      "good": "import { SIZES, type Size } from \"./sizes\";\n\nexport function parseSize(saved: string): Size | null {\n  return SIZES.find((size) => size === saved) ?? null;\n}\n"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "comment-budget",
+      "files": "\\.(ts|tsx|js|jsx|mjs|py|sh|rs|lua|gd)$",
+      "message": "Keep comments under 5% of the file's lines and make each say why, in at most 2 lines; none inside a function body unless it marks a trap, a workaround or an odd constant. When you change code, fix or drop the comments near it that no longer hold."
+    },
+    {
+      "id": "clean-up-after-removal",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.(ts|tsx|js|jsx|mjs|py)$",
+      "message": "When you remove or change a function, route, field or flag, grep its name: delete what nothing calls any more (and its tests), and fix every comment, doc, README line or example that still describes the old behavior."
+    },
+    {
+      "id": "no-single-use-helper",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.(ts|tsx|js|jsx|mjs|py)$",
+      "message": "Don't extract a helper with one caller; inline it, unless it keeps the caller under the size limit or does a different level of work than the caller."
+    },
+    {
+      "id": "no-flag-on-shared-helper",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.(ts|tsx|js|jsx|mjs|py)$",
+      "message": "Never add a true/false or mode argument so one more caller fits a shared helper or component; write a second one with its own name."
+    },
+    {
+      "id": "reuse-before-writing",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.(ts|tsx|js|jsx|mjs|py)$",
+      "message": "Before writing a type, a component, a helper or a URL pattern, grep for one that already exists and import it; copies drift apart."
+    },
+    {
+      "id": "narrow-not-assert",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.tsx?$",
+      "message": "Narrow with instanceof, a type guard or a typed list (a const array's includes or find) instead of `x as T`; keep `as` for `as const` and test fixtures."
+    },
+    {
+      "id": "client-server-limit-match",
+      "files": "(schema|validator|serializer)s?[^/]*\\.(ts|py)$",
+      "message": "When a browser check mirrors a server check (length, range, format), use the server's exact rule, edges included, and test the boundary value in both."
+    }
+  ]
+}

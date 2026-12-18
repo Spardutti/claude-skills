@@ -1,8 +1,8 @@
 import { registerHooks } from "./hook-settings.mjs";
+import { writeBaselines, writeSharedRules } from "./project-files.mjs";
 import { mkdir, writeFile, readFile, chmod, unlink } from "node:fs/promises";
-import { existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { homedir } from "node:os";
 
 // Installs the hook scripts and registers them in .claude/settings.json.
@@ -119,19 +119,6 @@ export async function detectStack(targetDir = process.cwd()) {
   });
 }
 
-// Before the edit hook is registered, so code that predates it never blocks an edit.
-// Only rules never baselined are recorded: re-recording a known one would bank growth.
-function writeBaselines(dir, hooksDir) {
-  const gitRoot = spawnSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).stdout?.trim();
-  const root = gitRoot || dir;
-  if (!existsSync(join(root, ".line-limit-baseline"))) {
-    spawnSync("bash", [join(hooksDir, LINE_LIMIT_FILENAME), "--baseline"],
-      { cwd: root, env: { ...process.env, LINE_LIMIT_ROOT: root }, stdio: "ignore" });
-  }
-  spawnSync(process.execPath, [join(hooksDir, LINT_RATCHET_FILENAME), "--baseline-new"],
-    { cwd: dir, stdio: ["ignore", "inherit", "ignore"], timeout: 600_000 });
-}
-
 export async function setupHook(targetDir = process.cwd()) {
   const resolved = resolve(targetDir);
   const hooksDir = join(resolved, ".claude", "hooks");
@@ -185,6 +172,7 @@ export async function setupHook(targetDir = process.cwd()) {
     // not present — fine
   }
 
+  writeSharedRules(resolved);
   writeBaselines(resolved, hooksDir);
   await registerHooks(settingsPath);
 

@@ -1,0 +1,57 @@
+{
+  "text": [
+    {
+      "id": "field-error-as-toast",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.tsx?$",
+      "pattern": "toast\\.error\\(\\s*([\"'`])(?:(?!\\1)[^\\n])*?(?:\\brequired\\b|\\bplease (?:provide|enter|select)\\b|\\bmust be\\b|\\benter an? \\b)",
+      "flags": "i",
+      "message": "A field error goes under its field: use react-hook-form with zodResolver and the form's FormMessage, not a toast.",
+      "bad": "toast.error(\"Name is required\")",
+      "good": "<FormMessage />"
+    },
+    {
+      "id": "tz-locale-needs-zone",
+      "files": "^(?!.*\\.(test|spec|stories)\\.).*\\.tsx?$",
+      "pattern": "(?:\\.toLocale(?:Date|Time)String|new Date\\([^()]*\\)\\.toLocaleString)\\((?![^)]*\\btimeZone\\b)",
+      "message": "Pass a timeZone, or use the project's zoned date helper; without one the date shows in whatever zone the code runs in.",
+      "bad": "{new Date(order.created_at).toLocaleDateString()}",
+      "good": "formatShortDate(order.created_at, timeZone)"
+    },
+    {
+      "id": "query-fn-passes-signal",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.tsx?$",
+      "pattern": "queryFn:\\s*\\(\\)\\s*=>",
+      "message": "Take ({ signal }) in queryFn and pass it down to the fetch, so TanStack Query can cancel the request.",
+      "bad": "    queryFn: () => api.orders.list(customerId),",
+      "good": "    queryFn: ({ signal }) => api.orders.list(customerId, signal),"
+    },
+    {
+      "id": "query-data-without-states",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.tsx$",
+      "pattern": "useQuery\\([^;\\n]*\\)\\.data\\b|const \\{ data \\} = useQuery\\(",
+      "message": "This reads only data from useQuery, so loading and a failed request look like empty data. Use useSuspenseQuery inside a Suspense boundary, or handle isPending and isError.",
+      "bad": "  const { data } = useQuery(ordersQueryOptions(customerId));",
+      "good": "  const { data } = useSuspenseQuery(ordersQueryOptions(customerId));"
+    },
+    {
+      "id": "show-server-error-reason",
+      "files": "^(?!.*(__tests__/|\\.(test|spec)\\.)).*\\.tsx?$",
+      "pattern": "message:\\s*[\"'`](?:Failed|Could not|Couldn't|Unable)\\b",
+      "message": "An error toast with a fixed message hides the server's reason. Show the reason from the error, with fixed text only as the fallback.",
+      "bad": "        message: \"Failed to update the order. Please try again.\",",
+      "good": "  toast({ title: 'Could not retry', message: errorMessage(error, 'The retry did not start.'), type: 'error' })"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "row-flex-child-min-w-0",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.tsx$",
+      "message": "A flex-1 child beside a sibling in a row needs min-w-0, or long or truncated text stops it shrinking and pushes the sibling off screen."
+    },
+    {
+      "id": "form-rewrite-keeps-behavior",
+      "files": "^(?!.*\\.(test|spec)\\.).*(form|fields|dialog)[^/]*\\.tsx$",
+      "message": "When you move a form to react-hook-form + zod, list what the old form did (Enter submits, which stored values it accepts, defaults, resets) and write a test for each before deleting it."
+    }
+  ]
+}

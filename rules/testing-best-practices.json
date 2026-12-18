@@ -1,0 +1,98 @@
+{
+  "text": [
+    {
+      "id": "one-reason-to-fail",
+      "files": "\\.(test|spec)\\.[jt]sx?$",
+      "pattern": "\\b(?:it|test)\\(\\s*(?:\"[^\"]*|'[^']*|`[^`]*)\\band (?:the|stores|logs|returns|answers|sends|writes|calls|creates|deletes|sets|saves|throws|records|shows|keeps)\\b",
+      "message": "The test name joins two things with 'and', so it can fail for two reasons. Split it into one test per reason.",
+      "bad": "it(\"GET /api/orders answers 200 with today's date and the five order parts\", async () => {",
+      "good": "it(\"GET /api/orders answers 200 with today's date in the user's zone\", async () => {"
+    },
+    {
+      "id": "assert-refusal-reason",
+      "files": "\\.test\\.tsx?$",
+      "pattern": "\\.success\\)\\.(?:toBe\\(false\\)|toBeFalsy\\(\\)|toEqual\\(false\\))",
+      "message": "Assert why it was refused (the issue path and message, or the error text), not only success false, so the test fails when it is refused for another reason.",
+      "bad": "expect(orderSchema.safeParse({ qty: 0 }).success).toBe(false)",
+      "good": "expect(parsed.error?.issues.map((i) => [i.path.join(\".\"), i.message])).toEqual([[\"start_time\", \"Invalid\"]])"
+    },
+    {
+      "id": "assert-body-not-only-status",
+      "files": "\\.test\\.tsx?$",
+      "pattern": "expect\\((?:res|response)\\.status\\)\\.toBe\\(\\d+\\)\\s*\\n\\s*\\}\\)",
+      "message": "Also assert the exact body (or the side effect for a 204) after the status, so the test fails when the right code comes with the wrong answer.",
+      "bad": "    expect(res.status).toBe(401)\n  })",
+      "good": "    expect(res.status).toBe(401)\n    expect(await res.json()).toEqual({ error: \"Unauthorized\" })\n  })"
+    },
+    {
+      "id": "api-error-assert-needs-body",
+      "files": "(^|/)test_[^/]*\\.py$|_test\\.py$",
+      "pattern": "^[ \\t]*assert (?:\\w+|\\(await [^\\n]*\\))\\.status_code == 4\\d\\d[ \\t]*$(?!\\n[ \\t]*assert [^\\n]*\\w+\\.(?:text|json\\(\\)))",
+      "flags": "m",
+      "message": "Assert the error body with the status: the detail message, or the failing field's loc for a 422.",
+      "bad": "    assert (await client.get(\"/search\", params={\"q\": \"x\"})).status_code == 401",
+      "good": "        assert (response.status_code, response.json()) == (404, {\"detail\": \"Order not found\"})"
+    },
+    {
+      "id": "reset-in-before-each",
+      "files": "\\.(test|spec)\\.[jt]sx?$",
+      "pattern": "expect\\([^\\n]*\\n[ \\t]+(?:vi\\.(?:useRealTimers|restoreAllMocks|unstubAllGlobals|unstubAllEnvs)\\(\\)|[A-Za-z_$][\\w$]*(?:\\.[\\w$]+)* = [^\\n]+)\\n[ \\t]*\\}\\)",
+      "message": "This test puts shared state back after its expect, so a failing expect leaks it into later tests; reset it in beforeEach or afterEach instead.",
+      "bad": "    expect([screen.queryByText('list'), screen.getByRole('status')]).toEqual([null, expect.anything()])\n    lastRead = null\n  })",
+      "good": "    expect([screen.queryByText('list'), screen.getByRole('status')]).toEqual([null, expect.anything()])\n  })"
+    },
+    {
+      "id": "no-shape-only-assert",
+      "files": "\\.(test|spec)\\.[jt]sx?$",
+      "pattern": "expect\\.stringMatching\\(",
+      "message": "This passes for any value of the right shape; pin what produces it (a fake clock, fixed data) and assert the exact value.",
+      "bad": "      body: { customer_id: 1, today: expect.stringMatching(/^\\d{4}-\\d{2}-\\d{2}$/) },",
+      "good": "      body: { customer_id: 1, today: '2026-11-16' },"
+    },
+    {
+      "id": "no-as-any-in-tests",
+      "files": "\\.(test|spec)\\.[jt]sx?$",
+      "pattern": "\\bas any\\b",
+      "message": "Cast a test fixture with `as never` (or build a typed one), not `as any`.",
+      "bad": "vi.mocked(getSessionUser).mockResolvedValue(mockUser as any)",
+      "good": "vi.mocked(getSessionUser).mockResolvedValue({ id: \"u1\" } as never)"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "test-both-sides-of-limit",
+      "files": "\\.(test|spec)\\.[jt]sx?$|(^|/)test_[^/]*\\.py$|_test\\.py$",
+      "message": "For every limit the code checks, test exactly at the limit and one step past it (500 and 501), so a < vs <= flip fails."
+    },
+    {
+      "id": "mock-only-outside-services",
+      "files": "\\.(test|spec)\\.[jt]sx?$|(^|/)test_[^/]*\\.py$|_test\\.py$",
+      "message": "Mock only what sits outside the app (network, auth, the database driver, time, third-party widgets); run our own components, hooks and services for real."
+    },
+    {
+      "id": "sort-tests-need-a-tie",
+      "files": "(table|list|sort|order)[^/]*(\\.test\\.tsx?|_test\\.py)$|test_[^/]*(sort|order|list)[^/]*\\.py$",
+      "message": "A test of a sorted list needs two rows that share the sort value, so a dropped tiebreak fails it."
+    },
+    {
+      "id": "watch-a-new-test-fail",
+      "files": "\\.(test|spec)\\.[jt]sx?$|(^|/)test_[^/]*\\.py$|_test\\.py$",
+      "message": "Before keeping a new test, break the line it guards once and run it: a test that still passes asserts nothing."
+    },
+    {
+      "id": "assert-exact-value",
+      "files": "\\.(test|spec)\\.[jt]sx?$|(^|/)test_[^/]*\\.py$|_test\\.py$",
+      "message": "Assert the exact text or value with toBe/toEqual or ==; a regex match, toBeDefined or a key check passes for wrong output."
+    },
+    {
+      "id": "message-needs-exact-test",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.(ts|tsx|js|jsx|mjs|py)$",
+      "message": "A new user-facing message (a validation message, a refusal or an error text) needs a test that asserts its exact words."
+    },
+    {
+      "id": "defaults-a-test-can-see",
+      "files": "^(?!.*\\.(test|spec)\\.).*\\.(ts|tsx|js|jsx|mjs|py)$",
+      "message": "Before a .get() default, a ?? fallback or a +1 bound, name the test where another value changes the output; if no test can tell, drop it."
+    }
+  ]
+}
