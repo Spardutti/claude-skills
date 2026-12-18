@@ -3,7 +3,7 @@
 
 echo "the lint ratchet"
 LR="$TMP/lr"; rm -rf "$LR"; mkdir -p "$LR/scripts" "$LR/node_modules/.bin" "$LR/src"
-for k in code-structure typescript-best-practices; do mkdir -p "$LR/.claude/skills/$k"; echo x > "$LR/.claude/skills/$k/SKILL.md"; done
+for k in code-structure; do mkdir -p "$LR/.claude/skills/$k"; echo x > "$LR/.claude/skills/$k/SKILL.md"; done
 printf '# rules: max-lines-per-function @typescript-eslint/explicit-module-boundary-types\n' > "$LR/.lint-baseline"
 cp "$HERE/lint-ratchet.mjs" "$HERE/lint-runners.mjs" "$HERE/text-rules.mjs" "$HERE/test-checks.mjs" "$HERE/ratchet-baseline.mjs" "$HERE/edit-check.sh" "$HERE/gate-config.sh" "$LR/scripts/"
 printf '#!/bin/sh\nfor a in "$@"; do printf "arg[%%s]\\n" "$a"; done > "%s/args.log"\ncat "%s/eslint.json"\n' \
@@ -61,13 +61,10 @@ lint src/a.ts 2
 lr "recorded debt that grew is blocked" 1 "2 × max-lines-per-function, was 1" --file src/a.ts
 lint src/a.ts 0
 lr "paid-down debt is a note, not a block" 0 "debt paid down. Run node scripts/lint-ratchet.mjs --baseline max-lines-per-function" --file src/a.ts
-mv "$LR/.claude/skills/typescript-best-practices" "$LR/ts.off"
-lr "without typescript-best-practices, no return-type rule" 0 "" --file src/a.ts
-args_are "only the 30-line rule is sent" "$(printf 'arg[%s]\n' -f json --rule "$MAXL" src/a.ts)"
 mv "$LR/.claude/skills/code-structure" "$LR/cs.off"; rm -f "$LR/args.log"
-lr "without code-structure either, eslint is not run" 0 "" --file src/a.ts
+lr "without code-structure, eslint is not run" 0 "" --file src/a.ts
 args_are "no eslint call at all" ""
-mv "$LR/ts.off" "$LR/.claude/skills/typescript-best-practices"; mv "$LR/cs.off" "$LR/.claude/skills/code-structure"
+mv "$LR/cs.off" "$LR/.claude/skills/code-structure"
 echo "not json" > "$LR/eslint.json"
 lr "a broken eslint blocks nothing" 0 "" --file src/a.ts
 

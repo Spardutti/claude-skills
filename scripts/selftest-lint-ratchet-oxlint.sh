@@ -3,7 +3,7 @@
 
 echo "the lint ratchet on oxlint"
 OX="$TMP/ox"; rm -rf "$OX"; mkdir -p "$OX/scripts" "$OX/node_modules/.bin" "$OX/src" "$OX/tmp"
-for k in code-structure typescript-best-practices; do mkdir -p "$OX/.claude/skills/$k"; echo x > "$OX/.claude/skills/$k/SKILL.md"; done
+for k in code-structure; do mkdir -p "$OX/.claude/skills/$k"; echo x > "$OX/.claude/skills/$k/SKILL.md"; done
 cp "$HERE/lint-ratchet.mjs" "$HERE/lint-runners.mjs" "$HERE/text-rules.mjs" "$HERE/test-checks.mjs" "$HERE/ratchet-baseline.mjs" "$OX/scripts/"
 cat > "$OX/oxlint.stub" <<STUB
 #!/bin/sh

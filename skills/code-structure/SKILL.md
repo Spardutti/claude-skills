@@ -3,95 +3,80 @@ name: code-structure
 metadata:
   gate-paths: "**/*"
 category: Foundations
-description: "MUST USE when creating or editing any code file in any language — deciding how to split files, functions, classes, and modules, or whether to extract a shared helper, base class, or utility from duplicated code. Enforces the Single Responsibility Principle (one reason to change, file/function size limits, separation of concerns) and Avoid-Hasty-Abstractions (AHA / Rule of Three — prefer duplication over the wrong abstraction)."
+description: "Use when creating or editing any code file in any language: where a new file goes (feature folders), how to split files and functions, and whether to extract a shared helper. Covers the feature-folder layout, one job per unit, and the Rule of Three. Size limits are enforced by the ship gate and lint, not here."
 ---
 
-# Code Structure — Responsibility & Abstraction
+# Code Structure
 
-Two complementary disciplines decide how code is shaped. They pull in opposite directions, and good structure is the balance between them:
+Scripts check every number: file length (ship gate), function length, parameters and nesting (lint).
+This skill covers what no script can judge: where code goes, and when to split or extract.
 
-- **Single Responsibility (SRP)** — *when to split*. One unit, one job, one reason to change.
-- **Avoid Hasty Abstractions (AHA)** — *when not to extract*. Duplication is cheap; the wrong abstraction is expensive.
+## Where a new file goes
 
-The synthesis: **split on responsibility, never on shape or line count alone.** SRP tells you to separate two jobs that happen to sit in one file; AHA tells you not to merge two blocks that merely look alike.
+Group by feature first, then by kind. Never sort the whole app by kind.
 
-## Quick Reference — When to Load What
+```
+src/
+  features/
+    orders/
+      components/OrderRow.tsx
+      components/OrderRow.test.tsx   # a test sits beside the file it tests
+      hooks/useOrderTotals.ts
+      queries/orders.ts
+      api/orders.ts
+      schemas/order.ts
+    billing/
+      ...
+  shared/
+    components/Button.tsx            # used by two or more features
+```
 
-| Working on… | Read |
-|---|---|
-| Splitting a file/function/class, separating concerns, file size | SINGLE-RESPONSIBILITY.md |
-| Tempted to extract a helper/base class/utility from duplicated code | AVOID-ABSTRACTIONS.md |
+- **Kind folders:** `components/ hooks/ queries/ api/ schemas/ types/ utils/ stores/`. A backend adds `routes/ controllers/ services/ middleware/ models/`.
+- **A feature's root holds only its entry file.** Everything else sits in a kind folder.
+- **Shared code** goes in `shared/<kind>/`, and only once a second feature uses it.
+- **No barrels.** Import each file directly; never re-export a folder through `index`.
+- **Python services:** `<domain>/routers/ services/ schemas/ models/`; tests live under `tests/`, mirroring the app.
+- **A new top-level folder for code** needs a reason. The gate rejects it unless `GAUNTLET_LAYOUT` in `.claude/gauntlet.conf` allows it.
 
-## Hard Limits
+## When to split
 
-Concrete, enforceable thresholds. Crossing one is a signal to split — not an automatic split, but a prompt to check for a second responsibility.
-
-| Metric | Max | Action |
-|--------|-----|--------|
-| File length | 200 lines, or `GAUNTLET_MAX_LINES` in `.claude/gauntlet.conf` | Split into smaller modules |
-| Function/method body | 30 lines | Extract helpers |
-| Function parameters | 3 | Use an options/config object |
-| Nesting depth | 3 levels | Early returns or extracted helpers |
-| Cyclomatic complexity | 5 branches | Simplify or split |
-| Class dependencies | 5 imports | The class knows too much — split |
-
-## The Split Test (SRP)
-
-Describe the unit in one sentence. If you need **"and"**, it has more than one responsibility.
+Describe the unit in one sentence. If it needs "and", it has two jobs.
 
 ```
 "fetches the orders"                              → one job
-"fetches the orders AND formats them for export"  → two jobs — split
+"fetches the orders AND formats them for export"  → two jobs, split
 ```
 
-A unit has **one reason to change** when it serves one actor. If the business team and the ops team would both edit the same file for unrelated reasons, that file has two responsibilities. See SINGLE-RESPONSIBILITY.md for separation of concerns (computation vs side effects, query vs command, policy vs mechanism).
+Keep code together when both parts always change together, for the same reason.
 
-## The Extraction Test (AHA)
+## When to extract
 
-Similar-looking code is **not** a reason to extract. Before pulling out a shared helper, all of these must hold:
+Similar-looking code is not a reason to extract. A shared helper must:
 
-1. The pattern appears **3+ times** with *identical intent* — not just identical shape.
-2. You can name it for **what** it does, not **how** (`calculateTax`, not `processWithFlags`).
-3. **No caller needs a boolean or mode parameter** to bend it to their case.
-4. All callers would break together, for the same reason, if the logic were wrong.
+1. Appear **3 or more times** with the same intent, not just the same shape.
+2. Be nameable for **what** it does (`calculateTax`, not `processWithFlags`).
+3. Fit every caller **without a boolean or mode parameter**.
 
 ```python
-# BAD: extracted on shape — a flag now leaks caller-specific behavior
-def send(user, kind):
-    if kind == "welcome": ...
-    elif kind == "reset": ...
+# BAD: one function bent by a flag
+def send(user, kind): ...
 
-# GOOD: two purpose-named functions; duplication is a vocabulary, not debt
+# GOOD: two purpose-named functions
 def send_welcome(user): ...
 def send_password_reset(user): ...
 ```
 
-**Every boolean parameter hides two functions in a trench coat.** If extraction needs a flag, you found two functions, not one abstraction. See AVOID-ABSTRACTIONS.md for the failure pattern and how to undo a wrong abstraction.
-
-## When NOT to Split
-
-The two forces meet here. Keep code together when:
-
-- Two things **always change together** and serve the same actor (verify with `git log`, not vibes).
-- Splitting would add indirection with no testability gain.
-- The unit is under ~30 lines and reads clearly as-is.
-- Code is merely *coincidentally* similar — same shape, different intent. Leave it duplicated.
-
 ## Rules
 
-1. **Describe a unit in one sentence without "and"** — if you can't, it has two jobs; split it.
-2. **Separate computation from side effects**, and queries from commands (CQS).
-3. **Never exceed the line limit (200, or `GAUNTLET_MAX_LINES` in `.claude/gauntlet.conf`) or 30 lines/function** — split before crossing, not after.
-4. **Never nest deeper than 3 levels** — use early returns.
-5. **Never mix levels of abstraction** in one function.
-6. **Never extract on the second duplication** — wait for the third, and only if intent (not just shape) matches.
-7. **Never add a boolean/mode parameter** to make a shared helper fit a new caller — split into purpose-named functions.
-8. **Never extract a helper used in exactly one place** — unless it keeps a function under the 30-line limit; then name it for its one job.
-9. **Split on responsibility, never on line count or visual similarity alone.**
-10. **Inline a wrong abstraction** before trying to "fix" it with more parameters.
-11. **Don't over-split** — only split when there is a real second responsibility.
+1. **Always group by feature, then by kind** — never a top-level `components/` or `services/` for the whole app.
+2. **Always put a test beside the file it tests** (Python: under `tests/`, mirroring the app).
+3. **Never re-export through an index file** — import each file directly.
+4. **Never move code to `shared/`** until a second feature uses it.
+5. **One job per unit** — if the one-sentence description needs "and", split it.
+6. **Separate computation from side effects** — a function either decides or does.
+7. **Never extract on the second copy** — wait for the third, with the same intent.
+8. **Never add a boolean or mode parameter** to make a helper fit a new caller — write two functions.
+9. **Never wrap one call in a helper used once** — a named step or component with one caller is fine.
+10. **Inline a wrong abstraction** before patching it with more parameters.
 
-## Reference Files
-
-- **SINGLE-RESPONSIBILITY.md** — read before writing a new file, function, class, or module, and when deciding how to split an existing one. The question is "how big may this get?", not "is this already too big?". Covers the hard-limit thresholds, separation of concerns (computation vs side effects, query vs command, policy vs mechanism), one-resource-per-class, levels of abstraction, early returns, pipeline-over-monolith, file organization, the SRP smell tests, and when *not* to split.
-- **AVOID-ABSTRACTIONS.md** — read when tempted to extract a helper, base class, or shared utility from duplicated code. Covers the Rule of Three, the boolean-flag failure pattern, BAD/GOOD pairs (mode flags, inheritance misuse, single-use helpers, over-generic utilities), shape vs intent, when extraction *is* correct, and how to undo a wrong abstraction.
+For worked examples, read AVOID-ABSTRACTIONS.md (extraction) or SINGLE-RESPONSIBILITY.md (splitting).

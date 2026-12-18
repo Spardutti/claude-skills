@@ -119,7 +119,7 @@ structure_check() {
   if [ -n "$bad" ]; then
     echo "STRUCTURE — new files outside their kind folder:"
     printf '%s' "$bad"
-    echo "  Move them (Project Structure in the react, fastapi or express skill), or ship with --force."
+    echo "  Move them ('Where a new file goes' in the code-structure skill), or ship with --force."
     echo
     return 1
   fi

@@ -140,7 +140,16 @@ async def test_a_page_holds_at_most_size_items(client, db, url, make):
 
 ## Arrange-Act-Assert
 
-One behavior per test. If you need "and" in the test name, split it.
+One reason to fail per test. Several checks on one result are one behavior; two unrelated outcomes are two tests. An "and" in the name is fine when both halves describe the same result.
+
+```typescript
+// GOOD: one action, several facts about its result — one test
+test("undo drops the table and keeps the customer rows", async () => {
+  await undo(migration);
+  expect(await tableExists("archived_orders")).toBe(false);
+  expect(await countRows("customers")).toBe(12);
+});
+```
 
 ```python
 # GOOD
@@ -152,15 +161,6 @@ def test_place_order_calculates_total_from_price_and_quantity():
     order = OrderService.place_order(user, product, quantity=3)
     # Assert
     assert order.total == 30
-```
-
-```typescript
-test("adding items updates the cart total", () => {
-  const cart = new Cart();
-  cart.add({ id: 1, price: 10 });
-  cart.add({ id: 2, price: 20 });
-  expect(cart.total).toBe(30);
-});
 ```
 
 ## Naming: `test_[what]_[scenario]_[expected]`
@@ -312,7 +312,7 @@ test.each([
 ## Rules
 
 1. **Test behavior, not implementation** — assert on outputs, not internal method calls
-2. **One behavior per test** — if you need "and" in the name, split it
+2. **One reason to fail per test** — several checks on one result are fine; two unrelated outcomes are two tests
 3. **Arrange-Act-Assert** — three clear phases, no mixing
 4. **Descriptive names** — `test_[what]_[scenario]_[expected]`
 5. **Factories for test data** — minimal defaults, override only what matters

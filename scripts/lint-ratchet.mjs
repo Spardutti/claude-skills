@@ -28,7 +28,7 @@ const RULES = [
   },
   {
     id: "@typescript-eslint/explicit-module-boundary-types",
-    skill: "typescript-best-practices",
+    skill: "code-structure",
     config: "error",
     applies: (f) => /\.ts$/.test(f) && !isTest(f),
   },

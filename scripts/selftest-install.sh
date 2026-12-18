@@ -6,20 +6,20 @@
 # Sourced by gauntlet-selftest.sh; shares its $HERE, $TMP, $N, $PASS, $FAIL.
 
 # --------------------------------------------- a skill that GAINS a reference file
-# A bundle grows: react gained FORMS.md and SHADCN.md. A project that installed
+# A bundle grows: testing-best-practices gained FAST-TESTS.md and PROPERTY-TESTS.md. A project that installed
 # the skill before those existed has to receive them, or it keeps a SKILL.md
 # routing to files that are not there.
 echo "upgrading a skill that gained reference files"
 newrepo skillupg
-mkdir -p .claude/skills/react
-printf -- '---\nname: react\n---\n# old copy, no references\n' > .claude/skills/react/SKILL.md
+mkdir -p .claude/skills/testing-best-practices
+printf -- '---\nname: testing-best-practices\n---\n# old copy, no references\n' > .claude/skills/testing-best-practices/SKILL.md
 node -e "
   const src = '$HERE/..';
   Promise.all([import(src + '/cli/lib/local.mjs'), import(src + '/cli/lib/install.mjs')])
     .then(async ([local, install]) => {
       const skills = await local.makeLocalSource(src).fetchSkills();
-      const react = skills.find((s) => s.dirName === 'react');
-      await install.installSkills([react], '$PWD');
+      const testing = skills.find((s) => s.dirName === 'testing-best-practices');
+      await install.installSkills([testing], '$PWD');
     });
 " >/dev/null 2>&1
 
@@ -29,14 +29,14 @@ have() {  # have <label> <path>
   else FAIL=$((FAIL+1)); printf '  FAIL %s — %s missing or empty\n' "$1" "$2"; fi
 }
 
-have "a newly added reference file arrives" .claude/skills/react/FORMS.md
-have "a second one does too"                .claude/skills/react/SHADCN.md
-have "the existing references are still there" .claude/skills/react/COMPONENT-DESIGN.md
+have "a newly added reference file arrives" .claude/skills/testing-best-practices/FAST-TESTS.md
+have "a second one does too"                .claude/skills/testing-best-practices/PROPERTY-TESTS.md
+have "the existing references are still there" .claude/skills/testing-best-practices/MUTATION-TESTING.md
 N=$((N+1))
-if grep -q 'FORMS.md' .claude/skills/react/SKILL.md; then
+if grep -q 'FAST-TESTS.md' .claude/skills/testing-best-practices/SKILL.md; then
   PASS=$((PASS+1)); echo "  ok   SKILL.md was replaced, not left stale"
 else
-  FAIL=$((FAIL+1)); echo "  FAIL SKILL.md still the old copy — it does not route to FORMS.md"
+  FAIL=$((FAIL+1)); echo "  FAIL SKILL.md still the old copy — it does not route to FAST-TESTS.md"
 fi
 
 # ------------------------------------------------------------ upgrade, not just install

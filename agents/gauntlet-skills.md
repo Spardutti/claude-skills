@@ -44,7 +44,7 @@ Return **only** a JSON object. No prose.
 
 ```json
 {
-  "skill": "tanstack-query",
+  "skill": "frontend",
   "violations": [
     {
       "file": "src/hooks/useCoins.ts",
