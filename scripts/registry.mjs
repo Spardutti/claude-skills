@@ -73,7 +73,7 @@ function evaluate() {
 function stale() {
   const problems = [];
   const seen = new Set();
-  const ruleIds = entries.some((e) => e.rules.length) ? Object.values(loadEditRules(root)).flat().map((r) => r.id) : [];
+  const ruleIds = entries.some((e) => e.rules.length) ? (({ text, lessons }) => [...text, ...lessons])(loadEditRules(root)).map((r) => r.id) : [];
   for (const e of entries) {
     const say = (why) => problems.push(`registry stale ${e.file}: ${why}`);
     for (const key of ["name", "summary", "location", "extend_by"]) {

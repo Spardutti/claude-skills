@@ -43,7 +43,7 @@ ie "the hook follows the gate's GAUNTLET_MAX_LINES" "$([ $rc = 0 ] && echo 1)" "
 printf 'GAUNTLET_MAX_LINES=0\n' > .claude/gauntlet.conf
 awk 'BEGIN { for (i=0;i<900;i++) print "x" }' > src/huge.ts
 out=$(edit src/huge.ts); rc=$?
-ie "GAUNTLET_MAX_LINES=0 turns the line check off" "$([ $rc = 0 ] && [ -z "$out" ] && echo 1)" "exit $rc: $out"
+ie "GAUNTLET_MAX_LINES=0 turns the line check off" "$([ $rc = 0 ] && case "$out" in *900*) false ;; esac && echo 1)" "exit $rc: $out"
 
 newrepo edit_mono
 mkdir -p apps/web/src apps/web/.claude

@@ -1,0 +1,13 @@
+{
+  "text": [
+    {
+      "id": "migration-mixes-ddl-and-dml",
+      "files": "(^|/)(alembic/versions|migrations)/.*\\.py$",
+      "pattern": "op\\.(?:add_column|drop_column|alter_column|create_table|drop_table|create_index|drop_index|create_check_constraint|create_foreign_key|create_unique_constraint|drop_constraint)\\((?=[\\s\\S]*\\b(?:UPDATE \\w+ SET|INSERT INTO|DELETE FROM)\\b)|\\b(?:UPDATE \\w+ SET|INSERT INTO|DELETE FROM)\\b(?=[\\s\\S]*op\\.(?:add_column|drop_column|alter_column|create_table|drop_table|create_index|drop_index|create_check_constraint|create_foreign_key|create_unique_constraint|drop_constraint)\\()",
+      "message": "This migration changes tables and rewrites data in one revision; move the UPDATE/INSERT/DELETE into its own revision.",
+      "bad": "RENAME_UP = (\n    \"UPDATE tasks SET status = CASE status\"\n)\n\n\ndef upgrade() -> None:\n    op.execute(RENAME_UP)\n    op.drop_column(\"tasks\", \"waiting_on\")",
+      "good": "def _rewrite(table: str, column: str, fix: Callable[[str], str]) -> None:\n    update = sa.text(f\"UPDATE {table} SET {column} = :value WHERE id = :id\")"
+    }
+  ],
+  "lessons": []
+}

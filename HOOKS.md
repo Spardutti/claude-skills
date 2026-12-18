@@ -312,6 +312,10 @@ After every Write or Edit, `edit-check.sh` checks the one file that changed:
   length, return types, 4 parameters, 3 levels of nesting and complexity 10; `frontend` brings
   `no-alert` and a Radix import ban; `frontend` or `backend` brings `no-console`. Test files skip them.
 - **Your own rules** — `.edit-rules.json` at the repo root, written by `/add-rule`.
+- **Shared rules** — `.claude/edit-rules.shared.json`, written on install and sync from this repo's
+  `rules/`: `general.json` always, plus the file named after each installed skill. The project's
+  `.edit-rules.json` turns one off with `"off": [id]`, replaces one by id, and maps roles like
+  `{routes}` in `"roles"`; a rule whose role is unset is named at sync and skipped.
 
 A new problem blocks the edit and Claude fixes it on the spot. Code that broke a
 rule before the install is recorded in `.line-limit-baseline` and `.lint-baseline`

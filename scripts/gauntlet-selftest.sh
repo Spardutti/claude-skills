@@ -125,6 +125,7 @@ stub() { printf '#!/bin/sh\necho "%s" >> %s\n' "$2" "$LOG" > "bin/$1"; chmod +x 
 . "$HERE/selftest-install-edit-check.sh"  # the edit check, installed and upgraded
 . "$HERE/selftest-claude-md.sh"           # the blocks written into CLAUDE.md
 . "$HERE/selftest-cli.sh"                # the installer binary end to end
+. "$HERE/selftest-shared-rules.sh"        # shared edit rules: off, roles, sync, harvest
 . "$HERE/selftest-cli-requires.sh"       # commands that need another, and new catalog items
 . "$HERE/selftest-cli-stacks.sh"         # what each stack installs, and what a re-run keeps
 . "$HERE/selftest-cli-yes.sh"            # --stacks and --yes: an install with no questions

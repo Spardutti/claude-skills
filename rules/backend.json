@@ -1,0 +1,20 @@
+{
+  "text": [],
+  "lessons": [
+    {
+      "id": "multi-write-in-transaction",
+      "files": "{server}",
+      "message": "When one action writes more than once (delete then insert, a parent and its child rows), put every write in one transaction, so a failure partway leaves nothing half-written."
+    },
+    {
+      "id": "no-read-then-write",
+      "files": "{server}",
+      "message": "Never read a row and then write based on it in a second statement (count then insert): make it one conditional UPDATE or INSERT ... ON CONFLICT and check the rows it changed, or lock the row inside a transaction first."
+    },
+    {
+      "id": "env-var-in-deploy-config",
+      "files": "(^|/)\\.env(\\.example|\\.local)?$",
+      "message": "A new variable here must also go in the deploy config (and .env.example), with secrets as secrets, or the deployed app never gets it."
+    }
+  ]
+}

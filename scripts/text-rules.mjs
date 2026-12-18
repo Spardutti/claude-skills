@@ -2,11 +2,32 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 
+const readRules = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {});
+
+// A shared rule names a file's role as {routes}; the project maps each role to a regex once.
+function withRole(rule, roles, skipped) {
+  let files = rule.files;
+  for (const [, role] of rule.files.matchAll(/\{([\w-]+)\}/g)) {
+    if (!roles[role]) {
+      skipped.push(`${rule.id}: no {${role}} role in .edit-rules.json`);
+      return null;
+    }
+    files = files.replaceAll(`{${role}}`, `(?:${roles[role]})`);
+  }
+  return { ...rule, files };
+}
+
 export function loadEditRules(root) {
-  const file = resolve(root, ".edit-rules.json");
-  const { text = [], lessons = [] } = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-  const withFiles = (r) => ({ ...r, applies: (f) => new RegExp(r.files).test(f) });
-  return { text: text.map(withFiles), lessons: lessons.map(withFiles) };
+  const own = readRules(resolve(root, ".edit-rules.json"));
+  const shared = readRules(resolve(root, ".claude/edit-rules.shared.json"));
+  const ownIds = new Set([...(own.text ?? []), ...(own.lessons ?? [])].map((r) => r.id));
+  const off = new Set([...(own.off ?? []), ...ownIds]);
+  const skipped = [];
+  const pick = (kind) => [
+    ...(shared[kind] ?? []).filter((r) => !off.has(r.id)).map((r) => withRole(r, own.roles ?? {}, skipped)).filter(Boolean),
+    ...(own[kind] ?? []),
+  ].map((r) => ({ ...r, applies: (f) => new RegExp(r.files).test(f) }));
+  return { text: pick("text"), lessons: pick("lessons"), skipped };
 }
 
 function matchLines(rule, content) {

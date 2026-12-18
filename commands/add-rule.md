@@ -92,6 +92,23 @@ remove, make it a lesson.
 - A `*.registry.yaml` whose `never` is this mistake: end `message` with
   `see <that file>`, and add the id to the entry's `rules: [...]`.
 
+## Step 3b — Every project, or only this one?
+
+Ask the user. For every project, add `"share": true`: the harvest in claude-skills
+proposes it for the shared rules. A shared entry matches by file type
+(`\\.test\\.tsx?$`), never by this repo's folders, and its `message` and examples
+name no path or domain word from this repo. When it is about a file's role, write
+the role and map it once here:
+
+```json
+{ "lessons": [{ "id": "routes-thin", "files": "{routes}", "share": true, "message": "..." }],
+  "roles": { "routes": "^src/routes/" } }
+```
+
+The shared rules arrive in `.claude/edit-rules.shared.json`; never edit that file.
+To switch one off, add its id to `"off": [...]` here. To change one, write an entry
+with the same id here. When `--selftest` says `no {role} role`, add that role to `roles`.
+
 ## Step 4 — Prove it (rules only)
 
 ```bash
@@ -126,3 +143,4 @@ GOOD: "pattern": "\\b(?:it|test)\\(\\s*[\"'`][^\"'`]*\\band\\b"   ← only insid
 - Always prefer a rule to a lesson; a lesson is the fallback, not the default.
 - Always link a rule to the registry entry it guards: the file in `message`, the id in `rules`.
 - Keep a lesson to one sentence, scoped by `files` to the code it is about.
+- Never edit `.claude/edit-rules.shared.json`; switch a shared rule off with `off`, or replace it by id.

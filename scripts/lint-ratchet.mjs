@@ -141,7 +141,9 @@ function debt(paths) {
 
 function main(mode, arg) {
   if (mode === "--debt") return debt(process.argv.slice(3));
-  ({ text: TEXT, lessons: LESSONS } = loadEditRules(ROOT));
+  const { text, lessons, skipped } = loadEditRules(ROOT);
+  [TEXT, LESSONS] = [text, lessons];
+  if (mode !== "--file") for (const s of skipped) console.log(`NOTE — shared rule ${s}, so it is skipped.`);
   if (hasSkill("testing-best-practices")) TEXT = [...WEAK_ASSERTS, BARREL_IMPORT, ...TEXT];
   if (mode === "--baseline") return baseline(arg, false);
   if (mode === "--baseline-new") return baseline(undefined, true);
