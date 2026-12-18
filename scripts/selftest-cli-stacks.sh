@@ -32,9 +32,6 @@ say(!bare.skills.some((n) => ['frontend','backend','database'].includes(n)), 'an
 say(visible.every((f) => bare.commands.includes(f)), 'and every visible command');
 say(!bare.commands.includes('test-review.md'), 'test-review is not picked on its own');
 say(bare.withDeps.includes('test-review.md'), 'but /optimize brings it in');
-say(!bare.withDeps.includes('skill-report.md'), 'skill-report is off unless ticked');
-const had = pick({ skills: [], commands: ['skill-report.md'], agents: [], known: null }, []);
-say(had.commands.includes('skill-report.md'), 'and a project that ticked it keeps it');
 
 const both = pick(null, ['Back end', 'Front end']);
 say(['backend','database','frontend'].every((n) => both.skills.includes(n)), 'Back end + Front end brings both stacks');

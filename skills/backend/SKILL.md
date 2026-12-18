@@ -2,8 +2,6 @@
 name: backend
 category: Backend
 description: "Use when writing or editing backend code in Python or Node: routes, services, input validation, auth and per-user scoping, error responses, transactions, config, outbound HTTP, list endpoints, scheduled work. Holds this team's stack and house style for an API. Not a FastAPI or Express tutorial."
-metadata:
-  gate-paths: "**/*.py, **/server/**/*.ts, **/api/**/*.ts"
 ---
 
 # Backend

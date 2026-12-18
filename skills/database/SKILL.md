@@ -2,8 +2,6 @@
 name: database
 category: Database
 description: "Use when writing or editing database code on Postgres: SQLAlchemy models, Drizzle schema files, Alembic or drizzle-kit migrations, indexes, constraints, queries that load related rows, seeds, the test database. Holds this team's house style for tables and migrations. Not a SQL or ORM tutorial."
-metadata:
-  gate-paths: "**/models/**/*.py, **/models.py, **/alembic/**/*.py, **/migrations/**/*.py, **/schema/**/*.ts, **/drizzle.config.ts, **/drizzle/**/*.sql, **/*.sql"
 ---
 
 # Database

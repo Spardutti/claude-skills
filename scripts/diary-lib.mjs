@@ -25,17 +25,3 @@ export function parseLine(line) {
     return null;
   }
 }
-
-export function verdictOf(reply) {
-  try {
-    return JSON.parse(reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1));
-  } catch {
-    return null;
-  }
-}
-
-export function parseVerdict(line) {
-  const entry = parseLine(line);
-  const verdict = entry && verdictOf(entry.reply ?? "");
-  return verdict ? { model: entry.model, verdict } : null;
-}

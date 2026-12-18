@@ -1,7 +1,5 @@
 ---
 name: code-structure
-metadata:
-  gate-paths: "**/*"
 category: Foundations
 description: "Use when creating or editing any code file in any language: where a new file goes (feature folders), how to split files and functions, and whether to extract a shared helper. Covers the feature-folder layout, one job per unit, and the Rule of Three. Size limits are enforced by the ship gate and lint, not here."
 ---

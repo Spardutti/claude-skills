@@ -39,17 +39,6 @@ start() {
   fi
 }
 
-skills_report() {  # skills_report <files...>
-  local f name paths hits
-  for f in "$(diary_dir "$HERE")"/skills/*/SKILL.md; do
-    [ -f "$f" ] || continue
-    name=$(skill_field "$f" name); paths=$(skill_field "$f" '[[:space:]]*gate-paths')
-    if [ -z "$paths" ]; then echo "skill $name: decide from its description"; continue; fi
-    hits=$(skill_hits "$paths" "$@" | paste -sd' ' -)
-    if [ -n "$hits" ]; then echo "skill $name: audit $hits"; else echo "skill $name: skip, no changed file matches $paths"; fi
-  done
-}
-
 qa_report() {  # qa_report <files...>
   local size=none f
   for f in "$@"; do case "$f" in *.tsx|*.jsx|*.vue|*.svelte|*.html|*.css|*.scss) size=small ;; esac; done
@@ -90,7 +79,6 @@ scope() {
   branch=$(git branch --show-current)
   printf '%s\n' "$scope"
   base=$(printf '%s\n' "$scope" | sed -n '1s/^base //p')
-  skills_report "${files[@]}"
   qa_report "${files[@]}"
   if printf '%s\n' "$scope" | grep -q '(new)$' && [ -n "$(node "$HERE/registry.mjs" --plan-missing 2>/dev/null)" ]; then
     echo "plan none: this branch adds files and no /plan-feature marked the registry"
@@ -106,7 +94,6 @@ scope() {
   echo "diff $diff"
   echo "review /code-review medium origin/$(base_branch)...$branch"
   [ -n "$agents" ] && echo "gate agent"
-  node "$HERE/ship-log.mjs" step audit start >/dev/null 2>&1
   node "$HERE/ship-log.mjs" step review start >/dev/null 2>&1
   return 0
 }

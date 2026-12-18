@@ -12,8 +12,8 @@ current idioms, proving a test would actually catch a break.
 
 This installs both halves into your project: **current technical guidance**, and
 **the enforcement that makes it stick**. Guidance your agent can skip is a
-suggestion. Every skill here loads behind a hook that requires it to be applied,
-and nothing reaches a PR without passing a gate that ran for real.
+suggestion. So what a script can check is a check — lint rules, edit rules, imports,
+migrations — and nothing reaches a PR without passing a gate that ran for real.
 
 ## Contents
 
@@ -131,7 +131,7 @@ Portable slash commands installed to `.claude/commands/`. Some orchestrate paral
 
 | Command | What it does |
 |---------|--------------|
-| `/deliver` | Unified delivery pipeline — commit → gate → PR → merge → release. The gate is the one enforcement moment: it checks the diff's file lengths, that new files sit in their kind folder and that the repo has no folder `index.ts` barrels, that no agent config (`.claude/settings.json`, `.cursor/rules/`, `.vscode/tasks.json`) runs a command when the folder opens, that no new import crosses from one feature into another or makes a cycle (dependency-cruiser, old ones recorded as debt), that changed Postgres migrations pass Squawk, audits it against the skills installed in the project, mutation-tests the changed lines to prove the tests would catch a break, runs one `/code-review` round for logic bugs, and, when a screen changed, has a `qa-runner` agent that never sees the code click through what was asked in a real browser, with a screenshot and video per flow — **fixing what it finds** rather than handing you a list. It runs before the **PR**, not before every commit: its scope is the whole branch, so gating each commit re-mutated every file the branch had ever touched. `--force` skips it. No argument (or `/deliver pr`) runs through PR creation and stops; `/deliver release` runs the full pipeline |
+| `/deliver` | Unified delivery pipeline — commit → gate → PR → merge → release. The gate is the one enforcement moment: it checks the diff's file lengths, that new files sit in their kind folder and that the repo has no folder `index.ts` barrels, that no agent config (`.claude/settings.json`, `.cursor/rules/`, `.vscode/tasks.json`) runs a command when the folder opens, that no new import crosses from one feature into another or makes a cycle (dependency-cruiser, old ones recorded as debt), that changed Postgres migrations pass Squawk, mutation-tests the changed lines to prove the tests would catch a break, runs one `/code-review` round for logic bugs, and, when a screen changed, has a `qa-runner` agent that never sees the code click through what was asked in a real browser, with a screenshot and video per flow — **fixing what it finds** rather than handing you a list. It runs before the **PR**, not before every commit: its scope is the whole branch, so gating each commit re-mutated every file the branch had ever touched. `--force` skips it. No argument (or `/deliver pr`) runs through PR creation and stops; `/deliver release` runs the full pipeline |
 | `/discover` | Find the right problem before deciding what to build — diverges first: generates competing framings through blind subagents under forced constraints, stress-tests the winner with a blind critic, and refuses to converge until every open question is answered or deferred, then drafts scope, non-goals, edge cases and success criteria for you to correct. Run before `/plan-feature` |
 | `/plan-feature` | Integration-first feature planning, then building — one agent scans the repo for reusable code, patterns and touch points, grounded clarifying questions follow, the plan is written as type-checked stubs at the real paths, and on your go it fills them in. It reads every `*.registry.yaml` first and must mark each one reuse or skip |
 | `/registry` | Record the project's reusable systems — aiming methods, a state machine, an effect pipeline — as a small `<name>.registry.yaml` next to their code, so `/plan-feature` extends them instead of rebuilding them. You name the system, it drafts the entry for your yes. `/registry eval` lists existing code that does an entry's job outside its folder, and `/registry update` redrafts every entry against today's code |
@@ -142,7 +142,6 @@ Portable slash commands installed to `.claude/commands/`. Some orchestrate paral
 | `/dream` | Clean up the project's auto memory — checks each note against the session transcripts and the repo, finds corrections no note covers yet, proposes adds, deletes, fixes and merges with a quoted proof for each, and changes nothing until you approve. Backs up the memory folder first |
 | `/lockdown` | Per-repo supply-chain hardening — detects the package managers, Dockerfiles, and CI in use, then guides you through and applies install-time, deploy, and pipeline hardening for npm/pnpm, pip/uv, Docker, and GitHub Actions |
 | `/add-rule` | Turn a mistake Claude keeps making into a check on every edit — a text rule with a bad and a good example from real code when a pattern can catch it, or a lesson shown only on the files it names when it needs judgment. Old hits go into a baseline and come back as "fix it if you can" notes; nothing is added to CLAUDE.md |
-| `/skill-report` (off by default) | Which installed skills earn their place in this repo — every `/deliver` skills audit is logged by a hook, and this tallies it: how often each skill applied, how often it caught a violation, and the rule it catches most. Names rules that break often enough to become a script check, and skills that never flag and may be dead weight. Also ranks the rules the edit hook blocks most, by how many branches they hit — a rule Claude keeps writing wrong first is one its skill should state earlier |
 
 ## How It Works
 
@@ -153,9 +152,8 @@ The CLI installs three kinds of artifact into your project's `.claude/` director
 - **Subagents** → `.claude/agents/` — declared by commands via `requires-agents`, installed for you.
   A command that needs another names it in `requires-commands`, and that one is installed too.
 
-It then installs the hooks. Two guard the **front**: nothing is written
-until your skills have been evaluated *and* applied to the file being written.
-Two guard the **back**: a `Stop` hook runs your typecheck and tests on the changed
+It then installs the hooks. Two check each **edit** as it lands: file length, lint
+rules and the shared edit rules. Two guard the **back**: a `Stop` hook runs your typecheck and tests on the changed
 files every turn, and a `PreToolUse` gate refuses to open or merge a PR without a
 receipt proving the delivery gate passed on exactly that code.
 
@@ -192,7 +190,7 @@ Every install writes a manifest at `.claude/.claude-skills.json` recording what 
 - **Keep what you have ticked** — re-running doubles as an update screen: your stacks come back ticked, and **Change the list** adds or removes single items.
 - **Detect stale items** — skills/commands renamed or removed from the catalog upstream are flagged, and the CLI offers to delete them.
 - **Never touch what it didn't install** — the manifest is the CLI's own record; hand-written skills are invisible to it and always safe.
-- **Gate your own skills** — list a hand-written skill under `"custom"` (`"custom": ["brand"]`) and the skill gate enforces its `gate-paths` like an installed one. The CLI keeps `"custom"` as written and never deletes those skills. Never add your own skill to `"skills"`: a sync deletes anything there that is not in the catalog.
+- **Keep your own skills** — list a hand-written skill under `"custom"` (`"custom": ["brand"]`). The CLI keeps `"custom"` as written and never deletes those skills. Never add your own skill to `"skills"`: a sync deletes anything there that is not in the catalog.
 
 ```bash
 npx @spardutti/claude-skills --sync
@@ -230,7 +228,7 @@ scripts/       validate-skills.mjs — checks skill length caps and reference in
                ship-gate.sh — /deliver's file-length, folder-structure and mutation checks, behind an exit code
                ship-gate-hook.sh — refuses gh pr create/merge without a ship-gate receipt
                version-check.sh — SessionStart nudge when a newer catalog is published
-               skill-flags-record.sh — logs each /deliver skills audit and /code-review; skill-report.mjs tallies them
+               skill-flags-record.sh — logs each /code-review finding for /add-rule
                edit-check.sh — PostToolUse check on each edited file: line-limit.sh, lint-ratchet.mjs, .edit-rules.json
                bash-check.sh — PostToolUse check on files a shell command changed: runs edit-check.sh on each
                lock-check.sh — PreToolUse block on edits to gauntlet.conf and the three baselines; the user changes them by hand

@@ -24,8 +24,8 @@ edit() {  # edit <file> — runs the installed hook as Claude Code would after a
 
 ok=1; for f in edit-check.sh bash-check.sh line-limit.sh lint-ratchet.mjs lint-runners.mjs lint-rules.mjs text-rules.mjs test-checks.mjs ratchet-baseline.mjs diary-check.mjs diary-lib.mjs ship-log.mjs ship-log-parse.mjs ship-log-report.mjs ship-mark.sh ship-prep.sh registry.mjs registry-lib.mjs stryker-batch-runner.mjs stryker-batch-worker.mjs; do [ -x ".claude/hooks/$f" ] || ok=0; done
 ie "the edit-check files and the diary check are installed, executable" $ok "$(ls .claude/hooks)"
-WANT='[{"matcher":"Skill","hooks":[{"type":"command","command":"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-gate-automark.sh"}]},{"matcher":"Write|Edit|MultiEdit","hooks":[{"type":"command","command":"$CLAUDE_PROJECT_DIR/.claude/hooks/edit-check.sh"}]},{"matcher":"Bash","hooks":[{"type":"command","command":"$CLAUDE_PROJECT_DIR/.claude/hooks/bash-check.sh"}]}]'
-ie "an upgrade adds the edit hook beside the old PostToolUse entry" "$([ "$(post)" = "$WANT" ] && echo 1)" "$(post)"
+WANT='[{"matcher":"Write|Edit|MultiEdit","hooks":[{"type":"command","command":"$CLAUDE_PROJECT_DIR/.claude/hooks/edit-check.sh"}]},{"matcher":"Bash","hooks":[{"type":"command","command":"$CLAUDE_PROJECT_DIR/.claude/hooks/bash-check.sh"}]}]'
+ie "an upgrade swaps the old automark entry for the edit hooks" "$([ "$(post)" = "$WANT" ] && echo 1)" "$(post)"
 ie "the first install records old code as baseline debt" "$(grep -qx '300 src/old.ts' .line-limit-baseline 2>/dev/null && echo 1)" "$(cat .line-limit-baseline 2>&1)"
 ie "an empty .lint-baseline is still written, so a reinstall never re-baselines" "$([ -f .lint-baseline ] && echo 1)" "$(ls -a)"
 
@@ -56,5 +56,3 @@ ie "in a monorepo subfolder the length baseline sits at the git root, where the 
 cd "$TMP/edit_install" || exit 1
 out=$(env -u CLAUDE_PROJECT_DIR node .claude/hooks/diary-check.mjs 2>&1); rc=$?
 ie "the installed diary check runs" "$([ $rc = 0 ] && [ -z "$out" ] && echo 1)" "exit $rc: $out"
-out=$(env -u CLAUDE_PROJECT_DIR node .claude/hooks/skill-report.mjs 2>&1); rc=$?
-ie "the installed /skill-report runs" "$([ $rc = 0 ] && case "$out" in *"No skill audits"*) echo 1 ;; esac)" "exit $rc: $out"

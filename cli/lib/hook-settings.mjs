@@ -4,9 +4,6 @@
 // legacy entry from an earlier version has to be removed rather than ignored.
 import { readFile, writeFile } from "node:fs/promises";
 
-const GATE_FILENAME = "skill-gate.sh";
-const AUTO_MARK_FILENAME = "skill-gate-automark.sh";
-const APPLICATION_GATE_FILENAME = "skill-application-gate.sh";
 const GAUNTLET_FILENAME = "gauntlet.sh";
 const SHIP_GATE_FILENAME = "ship-gate.sh";
 const SHIP_GATE_HOOK_FILENAME = "ship-gate-hook.sh";
@@ -15,8 +12,11 @@ const SKILL_FLAGS_FILENAME = "skill-flags-record.sh";
 const EDIT_CHECK_FILENAME = "edit-check.sh";
 const BASH_CHECK_FILENAME = "bash-check.sh";
 const LOCK_CHECK_FILENAME = "lock-check.sh";
-const LEGACY_EVAL_FILENAME = "skill-forced-eval-hook.sh";
-const LEGACY_AUDIT_RUNNER_FILENAME = "skill-audit-runner.sh";
+export const LEGACY_HOOK_FILENAMES = [
+  "skill-forced-eval-hook.sh", "skill-audit-runner.sh",
+  "skill-gate.sh", "skill-application-gate.sh", "skill-gate-automark.sh",
+];
+const LEGACY_ALLOW = ["Bash(touch /tmp/claude-skill-gate-*)", "Bash(touch /tmp/claude-skill-acked-*)", "Bash(touch /tmp/claude-skill-loaded-*)"];
 
 
 // Register the entry, or CORRECT the one already there. Skipping when a hook of
@@ -40,43 +40,16 @@ export async function registerHooks(settingsPath) {
   }
   if (!settings.hooks) settings.hooks = {};
 
-  // Clean up legacy UserPromptSubmit eval hook (replaced by the gate).
-  if (Array.isArray(settings.hooks.UserPromptSubmit)) {
-    settings.hooks.UserPromptSubmit = settings.hooks.UserPromptSubmit.filter(
-      (entry) => !entry.hooks?.some((h) => h.command?.endsWith(LEGACY_EVAL_FILENAME))
-    );
-    if (settings.hooks.UserPromptSubmit.length === 0) {
-      delete settings.hooks.UserPromptSubmit;
-    }
+  for (const [event, list] of Object.entries(settings.hooks)) {
+    if (!Array.isArray(list)) continue;
+    const ours = (h) => LEGACY_HOOK_FILENAMES.some((f) => h.command?.endsWith(f));
+    settings.hooks[event] = list
+      .map((e) => (Array.isArray(e.hooks) ? { ...e, hooks: e.hooks.filter((h) => !ours(h)) } : e))
+      .filter((e) => !Array.isArray(e.hooks) || e.hooks.length > 0);
+    if (settings.hooks[event].length === 0) delete settings.hooks[event];
   }
-
-  // Clean up legacy PreToolUse audit-runner hook (2.3.x — removed in 2.4.0).
-  if (Array.isArray(settings.hooks.PreToolUse)) {
-    settings.hooks.PreToolUse = settings.hooks.PreToolUse.filter(
-      (entry) => !entry.hooks?.some((h) => h.command?.endsWith(LEGACY_AUDIT_RUNNER_FILENAME))
-    );
-  }
-
-  // Register PreToolUse gate.
-  const gateCommand = `$CLAUDE_PROJECT_DIR/.claude/hooks/${GATE_FILENAME}`;
-  const gateEntry = {
-    matcher: "Write|Edit|MultiEdit|Bash",
-    hooks: [{ type: "command", command: gateCommand }],
-  };
-
-  if (Array.isArray(settings.hooks.PreToolUse)) {
-    upsert(settings.hooks.PreToolUse, GATE_FILENAME, gateEntry);
-  } else {
-    settings.hooks.PreToolUse = [gateEntry];
-  }
-
-  // Register PreToolUse application gate (after the loading gate).
-  const applicationCommand = `$CLAUDE_PROJECT_DIR/.claude/hooks/${APPLICATION_GATE_FILENAME}`;
-  const applicationEntry = {
-    matcher: "Write|Edit|MultiEdit|Bash",
-    hooks: [{ type: "command", command: applicationCommand }],
-  };
-  upsert(settings.hooks.PreToolUse, APPLICATION_GATE_FILENAME, applicationEntry);
+  settings.hooks.PreToolUse ??= [];
+  settings.hooks.PostToolUse ??= [];
 
   // Register PreToolUse ship-gate receipt check on Bash.
   const shipGateCommand = `$CLAUDE_PROJECT_DIR/.claude/hooks/${SHIP_GATE_HOOK_FILENAME}`;
@@ -91,19 +64,6 @@ export async function registerHooks(settingsPath) {
     hooks: [{ type: "command", command: `$CLAUDE_PROJECT_DIR/.claude/hooks/${LOCK_CHECK_FILENAME}` }],
   };
   upsert(settings.hooks.PreToolUse, LOCK_CHECK_FILENAME, lockCheckEntry);
-
-  // Register PostToolUse auto-mark on Skill.
-  const autoMarkCommand = `$CLAUDE_PROJECT_DIR/.claude/hooks/${AUTO_MARK_FILENAME}`;
-  const autoMarkEntry = {
-    matcher: "Skill",
-    hooks: [{ type: "command", command: autoMarkCommand }],
-  };
-
-  if (Array.isArray(settings.hooks.PostToolUse)) {
-    upsert(settings.hooks.PostToolUse, AUTO_MARK_FILENAME, autoMarkEntry);
-  } else {
-    settings.hooks.PostToolUse = [autoMarkEntry];
-  }
 
   const editCheckEntry = {
     matcher: "Write|Edit|MultiEdit",
@@ -148,24 +108,8 @@ export async function registerHooks(settingsPath) {
     settings.hooks.SubagentStop = [skillFlagsEntry];
   }
 
-  // Both gates clear by touching a marker under /tmp. The hook scripts let those
-  // commands through themselves, but auto mode's permission classifier does not:
-  // a touch whose only purpose is to unlock a gate is exactly what it refuses.
-  // So in auto mode the application gate could not be satisfied at all, and the
-  // model was reduced to asking its user to run the touch by hand — which is
-  // indistinguishable from the laundering the classifier exists to stop.
-  // Allowlisting the three marker paths is what makes the gates workable there.
-  // Only these literal prefixes are granted, and an existing entry is not
-  // duplicated on reinstall.
-  const MARKER_ALLOW = [
-    "Bash(touch /tmp/claude-skill-gate-*)",
-    "Bash(touch /tmp/claude-skill-acked-*)",
-    "Bash(touch /tmp/claude-skill-loaded-*)",
-  ];
-  if (!settings.permissions) settings.permissions = {};
-  if (!Array.isArray(settings.permissions.allow)) settings.permissions.allow = [];
-  for (const rule of MARKER_ALLOW) {
-    if (!settings.permissions.allow.includes(rule)) settings.permissions.allow.push(rule);
+  if (Array.isArray(settings.permissions?.allow)) {
+    settings.permissions.allow = settings.permissions.allow.filter((r) => !LEGACY_ALLOW.includes(r));
   }
 
   await writeFile(settingsPath, JSON.stringify(settings, null, 2) + "\n", { mode: 0o644 });
