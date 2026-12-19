@@ -8,7 +8,7 @@ description: "Use when writing or editing database code on Postgres: SQLAlchemy 
 
 How this team shapes tables and changes them. SQL and the ORMs you already know; this is the house style.
 Transactions, pagination and "the service commits" are in backend. Folder layout is in code-structure.
-Squawk lints every migration (lock timeout, concurrent indexes, `NOT VALID`, drops, type changes). Fix what it reports; do not silence it.
+Squawk lints every migration (lock timeout, concurrent indexes, `NOT VALID`, drops, type changes). Fix what it reports; do not silence it. Alembic migrations reach it through `alembic upgrade --sql`, so keep `env.py`'s offline mode working.
 
 ## Stack
 

@@ -19,10 +19,14 @@ py_mutmut() {
   # `docker compose run` against the app container — and takes precedence over
   # every host-local option below.
   if [ -x "$d.mutmut-run" ]; then printf './.mutmut-run\n'; return; fi
-  if [ -x "$d.venv/bin/mutmut" ]; then printf './.venv/bin/mutmut\n'; return; fi
-  if [ -f "$d""uv.lock" ] && command -v uv >/dev/null 2>&1; then printf 'uv run mutmut\n'; return; fi
-  if [ -f "$d""poetry.lock" ] && command -v poetry >/dev/null 2>&1; then printf 'poetry run mutmut\n'; return; fi
-  command -v mutmut >/dev/null 2>&1 && printf 'mutmut\n'
+  py_bin mutmut "$d"
+}
+
+py_bin() {  # py_bin <tool> <base>: how the project at <base> runs its own <tool>, relative to it
+  if [ -x "$2.venv/bin/$1" ]; then printf './.venv/bin/%s\n' "$1"; return; fi
+  if [ -f "$2""uv.lock" ] && command -v uv >/dev/null 2>&1; then printf 'uv run %s\n' "$1"; return; fi
+  if [ -f "$2""poetry.lock" ] && command -v poetry >/dev/null 2>&1; then printf 'poetry run %s\n' "$1"; return; fi
+  command -v "$1" >/dev/null 2>&1 && printf '%s\n' "$1"
 }
 
 # Node that lives only in Docker leaves no Stryker on the host. An executable

@@ -5,13 +5,13 @@ import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brokenRules, loadEditRules, projectFiles, textFindings } from "./text-rules.mjs";
 import { forget, mergeBaseline, readBaseline, writeBaseline } from "./ratchet-baseline.mjs";
-import { pickLinter } from "./lint-runners.mjs";
+import { canRun, findLinters, lintRun } from "./lint-runners.mjs";
 import { RULES } from "./lint-rules.mjs";
 import { BARREL_IMPORT, WEAK_ASSERTS, checklist } from "./test-checks.mjs";
 
 const ROOT = realpathSync(process.cwd());
 const BASELINE = resolve(ROOT, ".lint-baseline");
-const LINTER = pickLinter(ROOT);
+const LINTERS = findLinters(ROOT, projectFiles(ROOT));
 const SELF = relative(ROOT, fileURLToPath(import.meta.url));
 let TEXT = [];
 let LESSONS = [];
@@ -20,13 +20,15 @@ let LESSONS = [];
 const hasSkill = (name) =>
   existsSync(resolve(ROOT, ".claude/skills", name, "SKILL.md")) || existsSync(resolve(ROOT, "skills", name, "SKILL.md"));
 const LINT = RULES.filter((r) => r.skills.some(hasSkill));
+const JS_LINT = LINT.filter((r) => !r.code);
 
 function lintFindings(found) {
   return found.filter((f) => RULES.find((r) => r.id === f.rule)?.applies(f.rel));
 }
 
 // Two linters count a rule differently, so debt counted by the other one is not judged.
-const recount = (was) => (LINTER && was.linter !== LINTER.name ? forget(was, LINT.map((r) => r.id)) : was);
+const recount = (was) =>
+  LINTERS.jsName && was.linter !== LINTERS.jsName && JS_LINT.some((r) => was.rules.has(r.id)) ? forget(was, JS_LINT.map((r) => r.id)) : was;
 
 function countBy(list) {
   const counts = new Map();
@@ -39,34 +41,35 @@ function countBy(list) {
 
 function baseline(only, newOnly) {
   const read = readBaseline(BASELINE);
-  const switched = read.exists && recount(read) !== read && (!only || LINT.some((r) => r.id === only));
+  const switched = read.exists && recount(read) !== read && (!only || JS_LINT.some((r) => r.id === only));
   const was = switched ? recount(read) : read;
-  const pick = (r) => (switched && LINT.includes(r)) || (only ? r.id === only : !newOnly || !was.rules.has(r.id));
-  const lint = LINTER ? LINT.filter(pick) : [];
+  const pick = (r) => (switched && JS_LINT.includes(r)) || (only ? r.id === only : !newOnly || !was.rules.has(r.id));
+  const lint = LINT.filter((r) => canRun(LINTERS, r) && pick(r));
   const text = TEXT.filter(pick);
   if (newOnly && was.exists && lint.length + text.length === 0) return 0;
+  if (LINTERS.noRuff && LINT.some((r) => r.code)) console.log("NOTE — ruff is not installed, so the Python lint rules did not run. Add it as a dev dependency.");
   if (newOnly && lint.length + text.length) console.log(`  Recording old code as baseline debt for: ${[...lint, ...text].map((r) => r.id).join(" ")}`);
-  const { found: lintFound, ran } = lint.length ? LINTER.run(lint, ".") : { found: [], ran: [] };
+  const { found: lintFound, ran, name } = lintRun(LINTERS, lint, ".");
   if (!lintFound) {
-    console.error(`lint-ratchet: ${LINTER.name} gave no JSON; baseline not written.`);
+    console.error(`lint-ratchet: ${name} gave no JSON; baseline not written.`);
     return 1;
   }
-  if (switched) console.log(`  Re-counting lint debt with ${LINTER.name}; ${read.linter} counted it before.`);
+  if (switched) console.log(`  Re-counting lint debt with ${LINTERS.jsName}; ${read.linter} counted it before.`);
   const cannot = lint.filter((r) => !ran.includes(r)).map((r) => r.id);
   if (cannot.length) console.log(`lint-ratchet: ESLint could not run ${cannot.join(" ")}; its plugin is not in the ESLint config.`);
   if (newOnly && was.exists && ran.length + text.length === 0) return 0;
   const found = [...lintFindings(lintFound), ...projectFiles(ROOT).flatMap((rel) => textFindings(text, ROOT, rel))];
   const judged = new Set([...ran, ...text].map((r) => r.id));
-  const linter = ran.length ? LINTER.name : LINTER && read.linter;
+  const linter = ran.some((r) => !r.code) ? LINTERS.jsName : LINTERS.jsName && read.linter;
   const n = writeBaseline(BASELINE, mergeBaseline(was, countBy(found), judged), new Set([...was.rules, ...judged]), linter);
   console.log(`lint-ratchet: baseline written — ${n} rule/file pair(s) accepted as debt.`);
   return 0;
 }
 
 function scan(rel) {
-  const lint = LINTER ? LINT.filter((r) => r.applies(rel)) : [];
-  const { found, ran } = lint.length ? LINTER.run(lint, rel) : { found: [], ran: [] };
-  if (!found) console.log(`NOTE — ${LINTER.name} crashed or printed no JSON, so ${lint.map((r) => r.id).join(" ")} did not run on ${rel}. Run it on that file to see why.`);
+  const lint = LINT.filter((r) => r.applies(rel));
+  const { found, ran, name } = lintRun(LINTERS, lint, rel);
+  if (!found) console.log(`NOTE — ${name} crashed or printed no JSON, so ${lint.map((r) => r.id).join(" ")} did not run on ${rel}. Run it on that file to see why.`);
   const text = TEXT.filter((r) => r.applies(rel));
   return {
     rules: [...(found ? ran : []), ...text],

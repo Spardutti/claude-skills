@@ -84,6 +84,7 @@ stub() { printf '#!/bin/sh\necho "%s" >> %s\n' "$2" "$LOG" > "bin/$1"; chmod +x 
 . "$HERE/selftest-ship-gate-barrels.sh"  # no folder index barrels, old or new
 . "$HERE/selftest-ship-gate-agents.sh"   # agent config that runs code when the folder opens
 . "$HERE/selftest-ship-gate-deps.sh"     # imports between features, and changed migrations
+. "$HERE/selftest-ship-gate-py-deps.sh"  # Alembic migrations through Squawk, and import-linter
 . "$HERE/selftest-ship-gate-layout.sh"   # no new code where the trunk has none
 . "$HERE/selftest-ship-gate-fail-fast.sh"  # no mutation run after a cheap check fails
 . "$HERE/selftest-ship-gate-length.sh"  # the length check honours .line-limit-baseline
@@ -111,6 +112,8 @@ stub() { printf '#!/bin/sh\necho "%s" >> %s\n' "$2" "$LOG" > "bin/$1"; chmod +x 
 . "$HERE/selftest-lint-ratchet.sh"       # the ESLint ratchet on each edited file
 . "$HERE/selftest-lint-ratchet-baseline.sh"  # baselines never bank growth, and edge cases
 . "$HERE/selftest-lint-ratchet-oxlint.sh"  # the same ratchet run by oxlint, and switching linters
+. "$HERE/selftest-lint-ratchet-folders.sh"  # a monorepo: each project's own linter
+. "$HERE/selftest-lint-ratchet-ruff.sh"  # the same ratchet on Python, run by ruff
 . "$HERE/selftest-diary-check.sh"       # when /deliver suggests /add-rule
 . "$HERE/selftest-correction-scan.sh"   # corrections /dream finds in the chats
 . "$HERE/selftest-edit-blocks.sh"       # edit-hook blocks, logged and tallied
