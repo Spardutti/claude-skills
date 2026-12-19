@@ -34,6 +34,17 @@ src/
 - **Shared code** goes in `shared/<kind>/`, and only once a second feature uses it.
 - **No barrels.** Import each file directly; never re-export a folder through `index`.
 - **Python services:** `<domain>/routers/ services/ schemas/ models/`; tests live under `tests/`, mirroring the app.
+- **Python feature imports** are checked only when `pyproject.toml` has an import-linter contract. Add one; put accepted old imports in `ignore_imports`.
+
+```toml
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "Features are independent"
+type = "independence"
+modules = ["app.orders", "app.billing"]
+```
 - **A new top-level folder for code** needs a reason. The gate rejects it unless `GAUNTLET_LAYOUT` in `.claude/gauntlet.conf` allows it.
 
 ## When to split

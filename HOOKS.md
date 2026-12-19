@@ -224,9 +224,11 @@ out).
 After every Write or Edit, `edit-check.sh` checks the one file that changed:
 
 - **Length** — over `GAUNTLET_MAX_LINES` (200), the same rule the ship gate uses.
-- **Lint rules** — through the project's oxlint or ESLint. `code-structure` brings function
-  length, return types, 4 parameters, 3 levels of nesting and complexity 10; `frontend` brings
-  `no-alert` and a Radix import ban; `frontend` or `backend` brings `no-console`. Test files skip them.
+- **Lint rules** — through oxlint or ESLint from the nearest folder that has one (so `web/node_modules`
+  works in a monorepo), and ruff for Python (`.venv/bin/ruff`, else ruff on PATH). `code-structure`
+  brings function length (Python: 20 statements), return types, 4 parameters, 3 levels of nesting and
+  complexity 10; `frontend` brings `no-alert` and a Radix import ban; `frontend` or `backend` brings
+  `no-console` (Python: `print`). Test files and Alembic migrations skip them.
 - **Your own rules** — `.edit-rules.json` at the repo root, written by `/add-rule`.
 - **Shared rules** — `.claude/edit-rules.shared.json`, written on install and sync from this repo's
   `rules/`: `general.json` always, plus the file named after each installed skill. The project's
