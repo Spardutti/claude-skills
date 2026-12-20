@@ -61,3 +61,6 @@ ruff_args "--baseline lints the whole repo once" "$(want_args "$SELECT" .)"
 ruff_same "the baseline holds the ruff debt and no linter line" "$(printf '%s\n' '# rules: ruff/ANN001 ruff/ANN201 ruff/C901 ruff/PLR0913 ruff/PLR0915 ruff/PLR1702' '2 ruff/C901 api/app/m.py')" "$(cat "$PY/.lint-baseline")"
 rm -f "$PY/.lint-baseline"
 pr "with no ruff at all, --baseline-new says the Python rules did not run" 0 "NOTE — ruff is not installed" --baseline-new
+rm -rf "$PY/api" "$PY/.lint-baseline"
+PR_PATH="$PY/bin:$NODE_ONLY" pr "a project with no .py file records no Python debt" 0 "" --baseline-new
+ruff_args "the ruff on PATH never runs without a .py file" ""

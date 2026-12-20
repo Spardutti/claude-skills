@@ -98,8 +98,9 @@ export function findLinters(root, files) {
   const dirs = new Set([".", ...files.filter((f) => basename(f) === "package.json").map(dirname)]);
   const js = [...dirs].map((d) => jsLinterAt(root, d)).filter(Boolean);
   const jsName = js.length ? [...new Set(js.map((l) => l.name))].sort().join("+") : null;
-  const py = ruffFor(root, files);
-  return { js, py, jsName, noRuff: !py && files.some((f) => f.endsWith(".py")) };
+  const hasPy = files.some((f) => f.endsWith(".py"));
+  const py = hasPy ? ruffFor(root, files) : null;
+  return { js, py, jsName, noRuff: hasPy && !py };
 }
 
 export function jsOwner(linters, rel) {
