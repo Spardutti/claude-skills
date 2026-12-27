@@ -118,7 +118,8 @@ they cost a ship 5 to 8 minutes:
 3. **When the review is back**, fix what it found, in one pass. Its step ends in the
    ship log by itself.
 4. **Run the gate script once more**, because those fixes changed files.
-5. **The browser check**, last, on the code that will ship. See below.
+5. **The browser check**, on the code that will ship. See below.
+6. **The scope check**, last. See below.
 
 **A `gate agent` line** means the user set `GAUNTLET_SUBAGENTS=1`. Then the gate script runs
 in a `gauntlet-gate` agent, and the order changes so it really runs beside the review:
@@ -129,7 +130,7 @@ in a `gauntlet-gate` agent, and the order changes so it really runs beside the r
    finding in one pass.
 3. **Launch the `gauntlet-gate` agent once more.** Unchanged files keep their result, so this
    run covers only what the fixes touched.
-4. **The browser check**, last, as below.
+4. **The browser check**, then **the scope check**, last, as below.
 
 The agent only runs and reports; you fix every finding. Without the line, run the script yourself as below.
 
@@ -264,6 +265,17 @@ must not know what was built. Then act on each flow:
 
 Log each fail you fixed as a finding with `"by":"qa"`.
 
+### The scope check — every requirement has proof
+
+Run it when `.claude/PLAN.md` has a `## Requirements` section; otherwise skip it and say so in one line.
+Grep the scope's test files and `.claude/qa-flows.md` for each id (`R1`, `R2` …):
+
+- found, and it passed → nothing.
+- not found → write the test and run the gate script again. A requirement no test can reach stops the ship; show the user.
+
+Print one line per requirement: `R1 → tests/export.test.ts "R1 range …"`. Log each test you
+wrote as a finding with `"by":"scope"`.
+
 ### Result
 
 - **Everything fixed** → say what was fixed in one or two lines, then continue to the first stage. The fixes are part of the commit.
@@ -385,7 +397,7 @@ run from the main folder, it logs to the main folder's branch and splits the shi
 - `ship-prep.sh scope` logs `step review start`; the finished review logs its own end.
 - `finding '<json>'` once for every finding you fixed, refuted or left, from any check:
   `{"by":"review","what":"<one line>","file":"<path>","verdict":"confirmed","fixed":true}`.
-  `by` is `mutation`, `length`, `structure`, `review` or `qa`. `verdict` is
+  `by` is `mutation`, `length`, `structure`, `review`, `qa` or `scope`. `verdict` is
   `confirmed` (a test or the gate proved it), `refuted` (a test showed it is not a bug, or
   you disagree with a finding, with the reason in `"note"`), `unconfirmed` (no test can
   show it) or `skipped` (sorted out before testing, with `"note":"<kind> — <reason>"`).
@@ -415,7 +427,8 @@ run from the main folder, it logs to the main folder's branch and splits the shi
 - NEVER change code for a review finding before a test shows the bug; a finding no test can show is listed, not fixed.
 - ALWAYS sort review findings before testing: decided, old code, cost, out of scope and tooling are listed as skipped, never tested. Not sure it fits → test it.
 - ALWAYS log every finding once, with its verdict, the moment you settle it, and close the log with `pr` or `end`. The calls do nothing when the log is off.
-- ALWAYS run the browser check last when the scope prints `qa small` or `qa ticket`, and NEVER tell the `qa-runner` agent what was built — only what was asked.
+- ALWAYS run the scope check last when `.claude/PLAN.md` lists requirements, and NEVER open the PR while one has no test or flow.
+- ALWAYS run the browser check when the scope prints `qa small` or `qa ticket`, and NEVER tell the `qa-runner` agent what was built — only what was asked.
 - ALWAYS run `diary-check.mjs` at the end of every run, `--mark` before asking, and hand a picked repeat to `/add-rule`; NEVER write a rule in `/deliver`.
 - ALWAYS use conventional commits, imperative mood, atomic per logical unit.
 - ALWAYS detect main/dev branches and the PR base automatically; apply 0.x semver rules for pre-1.0 projects.

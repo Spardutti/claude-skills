@@ -85,7 +85,7 @@ The plan is code, not prose. Markdown can name a reuse target that does not exis
 - **Extend** files: add only the new signatures and types. Never wire a stub into code that runs — a registry entry, route or extension list calling a throwing stub breaks the hot-reloaded dev server. List those lines in the notes; the build adds them. A new abstract method counts too: every subclass breaks, so give each one a stub override in the sketch.
 - **Reuse** symbols: import them for real — never redeclare one.
 - Every body is the marker `stub`, plus one line saying what it must do.
-- Name the planned behavior as pending tests in the matching test file. Each name carries one exact example — input and expected result — so the build cannot pick another meaning.
+- Name the planned behavior as pending tests in the matching test file. Each name carries one exact example — input and expected result — so the build cannot pick another meaning. Each requirement gets at least one, its id first, so a grep finds its proof.
 
 ```ts
 /** Rows for invoices whose issue date falls inside range, oldest first. */
@@ -95,7 +95,7 @@ export async function exportInvoices(userId: UserId, range: ExportRange): Promis
 ```
 
 ```ts
-it.todo('range 2026-01-01..2026-01-31 skips an invoice issued 2026-02-01');
+it.todo('R1 range 2026-01-01..2026-01-31 skips an invoice issued 2026-02-01');
 ```
 
 Python uses `raise NotImplementedError("stub")` and `@pytest.mark.skip(reason="stub")`. Prefer a distinct type (`UserId`) over a bare `string` where the codebase already has one — it lets the checker catch swapped arguments.
@@ -110,6 +110,9 @@ Print only what code cannot say. Never list reuse, extend or add targets here �
 
 ```markdown
 # Plan notes — <feature or fix name>
+
+## Requirements
+- R1: <what a user or caller sees when it works>
 
 ## Registry
 - <entry name>: reuse
@@ -131,6 +134,8 @@ Print only what code cannot say. Never list reuse, extend or add targets here �
 <anything unresolved in Step 3, plus ordering, transaction or side-effect risks a stub cannot show — or [] if none>
 ```
 
+**Requirements.** Copy them from `DISCOVERY.md`'s Success criteria and Edge cases when it exists; otherwise draft them from Step 1 and the Step 3 answers. Each one is observable — "export skips invoices outside the range", not "export works" — and needs a pending test or QA flow that carries its id.
+
 **Size check.** Each touch point you noted carries a `loc`. If extending a file pushes it near or over 200 lines, or it is already over, list the split under Splits so it is approved up front, not found mid-build.
 
 **Debt check.** For each line `--debt` printed, propose its fix under Debt — the file is open anyway, so the fix is cheapest now. Leave the section out when none has debt.
@@ -150,7 +155,7 @@ node .claude/hooks/registry.mjs --plan .claude/PLAN.md <stub files…>
 - `registry FAIL` — an entry is missing from the list, or marked `reuse` while no stub uses a name from its `extend_by`. Fix the plan or the stubs and run it again until no FAIL is left.
 - `registry ASK` — a skipped entry whose words appear in the stubs. Put the line to the user as a question in Step 5. Never decide it yourself.
 
-**QA flows.** If the change touches a screen, write `.claude/qa-flows.md` now, from the request and `DISCOVERY.md` only, never from the stubs: the `qa-runner` agent clicks through it at the end of the build. One numbered flow per promise, each with its start state, its steps, and exact values to see ("the dashboard total shows $175"). Then one flow per trap that applies: doing it twice, a user without the right, empty or very long input, the thing deleted midway, a reload in the middle. A trap whose outcome the request does not settle goes to Open questions, not into a flow.
+**QA flows.** If the change touches a screen, write `.claude/qa-flows.md` now, from the request and `DISCOVERY.md` only, never from the stubs: the `qa-runner` agent clicks through it at the end of the build. One flow per requirement a screen can show, headed with its id (`R2`), each with its start state, its steps, and exact values to see ("the dashboard total shows $175"). Then one flow per trap that applies: doing it twice, a user without the right, empty or very long input, the thing deleted midway, a reload in the middle. A trap whose outcome the request does not settle goes to Open questions, not into a flow.
 
 **A new system.** If the stubs add an interface or base type that several kinds will implement, add one line to Open questions: "This is a new system — record it with `/registry` after the build?"
 
@@ -201,11 +206,12 @@ Before reporting, grep the touched files for the `stub` marker. None may remain.
 
 The user tests a change that already works, so a broken screen never reaches them. `/deliver` re-checks only what changed after this.
 
-1. **The gate.** Run `bash .claude/hooks/ship-gate.sh` and follow `/deliver`'s rules for its exit code: write the test that kills each survivor and run it again. A file over the limit or in the wrong folder goes to the user, unsplit and unmoved.
-2. **The browser check.** Run `bash .claude/hooks/ship-prep.sh qa`. On `qa small` or `qa ticket`, launch one `qa-runner` agent exactly as `/deliver`'s browser check says: the user's words, never the diff. Fix each `fail`, run the gate again, and launch it again; stop after **two** rounds. On `qa setup missing`, print that line.
-3. When every flow passes, run `bash .claude/hooks/ship-prep.sh qa-pass`. `/deliver` then skips the browser check until a file changes.
+1. **Scope.** Grep the touched test files and `.claude/qa-flows.md` for each requirement id in `.claude/PLAN.md`. Write the test for any id with none.
+2. **The gate.** Run `bash .claude/hooks/ship-gate.sh` and follow `/deliver`'s rules for its exit code: write the test that kills each survivor and run it again. A file over the limit or in the wrong folder goes to the user, unsplit and unmoved.
+3. **The browser check.** Run `bash .claude/hooks/ship-prep.sh qa`. On `qa small` or `qa ticket`, launch one `qa-runner` agent exactly as `/deliver`'s browser check says: the user's words, never the diff. Fix each `fail`, run the gate again, and launch it again; stop after **two** rounds. On `qa setup missing`, print that line.
+4. When every flow passes, run `bash .claude/hooks/ship-prep.sh qa-pass`. `/deliver` then skips the browser check until a file changes.
 
-In the report, add one line per flow with its result and proof path, and the gate's exit code.
+In the report, add one line per requirement with the test or flow that proves it, one line per flow with its result and proof path, and the gate's exit code.
 
 ## Rules
 
@@ -219,7 +225,8 @@ In the report, add one line per flow with its result and proof path, and the gat
 - Always run **Ready for review** before reporting the build — the user reviews a change that passed the gate and the browser check.
 - Never produce a plan that proposes building something the scan found as reusable, unless the user explicitly rejected reuse.
 - Always run the registry first, mark every entry `reuse` or `skip` in `.claude/PLAN.md`, and stop only when `--plan` shows no FAIL — every ASK goes to the user.
-- Never include effort estimates, timelines, success metrics, or stakeholder sections — this is integration planning, not a PRD.
+- Never include effort estimates, timelines, product metrics, or stakeholder sections — this is integration planning, not a PRD.
+- Always list observable requirements under `## Requirements`, each with a test or QA flow that carries its id — never report a build while one has none.
 - If the scan finds nothing useful, say so in the plan ("no existing pattern found — this is a greenfield area") rather than padding.
 - Always propose a fix for every line `--debt` prints for the files the plan edits, under Debt, then ask one short yes or no for the fixes worth doing — never fix debt the user did not approve.
 - Always flag an extend target whose `loc` is near/over 200 lines and make the file split an explicit planned step — never let a "no new files" plan silently collide with the 200-line limit.
