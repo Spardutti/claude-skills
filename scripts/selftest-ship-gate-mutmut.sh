@@ -116,6 +116,7 @@ case "$1" in
 esac
 M
 chmod +x apps/api/.venv/bin/mutmut
+echo "x=0" > apps/api/app/slugs.py; git add -A; git commit -qm debt; git branch -qf develop
 printf 'app.slugs.x_a__mutmut_1: survived\napp.slugs.x_b__mutmut_2: survived\n' > survivors
 echo "x=1" > apps/api/app/slugs.py
 sg "with no baseline the repo's debt is recorded, not charged" "existing survivor(s)" 2

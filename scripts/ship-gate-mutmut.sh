@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+py_mods() { sed -n "s#^$base\(.*\)\.py\$#\1#p" | tr / . | sed 's#^src\.##' | sort -u; }
+added_mods() { printf '%s\n' "$OWNED" | while IFS= read -r f; do git cat-file -e "$BASE:$f" 2>/dev/null || echo "$f"; done | py_mods; }
+
 mutmut_judge() {  # uses OUT MLOG SCOPE_RE MODS label base MODE from ship-gate.sh; sets SURVIVED FIXED NOTE STATUS; false means skip the rest
   BL="$base.mutmut-baseline"
   # A glob that matches no mutant aborts the run, so nothing in scope was tested.
@@ -20,7 +23,7 @@ mutmut_judge() {  # uses OUT MLOG SCOPE_RE MODS label base MODE from ship-gate.s
     return 1
   fi
 
-  [ "$MODE" != baseline ] && baseline_first "$BL" "$NOWF" "$MODS" "$label" && [ "$STATUS" = 0 ] && STATUS=2
+  [ "$MODE" != baseline ] && baseline_first "$BL" "$NOWF" "$MODS" "$label" "$(added_mods)" && [ "$STATUS" = 0 ] && STATUS=2
   if [ "$MODE" = baseline ]; then
     baseline_write "$BL" "$NOWF" "$SCOPE_RE" "$MODS"
     NOTE="  $label mutmut — baseline set: $(wc -l < "$BL") survivor(s) accepted. Commit $BL."

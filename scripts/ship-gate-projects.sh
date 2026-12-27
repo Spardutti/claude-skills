@@ -151,13 +151,16 @@ baseline_uncovered() {  # baseline_uncovered <baseline> <modules>: the ones it h
 }
 
 # A module's survivors on its first run predate this gate, so they are recorded, not charged.
-baseline_first() {  # baseline_first <baseline> <survivors file> <modules> <label>; false when none are new
+# A module the branch adds has no past: it is only named, and its survivors are charged.
+baseline_first() {  # baseline_first <baseline> <survivors file> <modules> <label> <added modules>
   new=$(baseline_uncovered "$1" "$3"); [ -n "$new" ] || return 1
-  re=$(printf '%s\n' $new | sed 's/\./\\./g' | paste -sd'|' -)
+  old=$(printf '%s\n' $new | grep -vxF -f <(printf '%s\n' $5))
+  re=$(printf '%s\n' $old | sed 's/\./\\./g' | paste -sd'|' -)
   n=$(grep -cE "^($re)\.x" "$2")
-  { cat "$1" 2>/dev/null; grep -E "^($re)\.x" "$2"; printf '# module %s\n' $new; } | sort -u > "$1.new"
+  { cat "$1" 2>/dev/null; [ -n "$old" ] && grep -E "^($re)\.x" "$2"; printf '# module %s\n' $new; } | sort -u > "$1.new"
   mv "$1.new" "$1"
-  echo "  $4 mutmut — first run for $(echo $new): $n existing survivor(s) recorded in $1."
+  [ -n "$old" ] || return 0
+  echo "  $4 mutmut — first run for $(echo $old): $n existing survivor(s) recorded in $1."
   echo "      Commit it. From here only NEW survivors in these modules fail."
 }
 

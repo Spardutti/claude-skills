@@ -256,8 +256,7 @@ for owner in $OWNERS; do
     # worse than reporting nothing. `mutmut results` is the readable source:
     # it prints "<mutant name>: survived" per survivor.
     M="$(py_mutmut "$base")"
-    MODS=$(printf '%s\n' "$OWNED" \
-      | sed -n "s#^$base\(.*\)\.py\$#\1#p" | tr / . | sed 's#^src\.##' | sort -u)
+    MODS=$(printf '%s\n' "$OWNED" | py_mods)
     [ -n "$MODS" ] && GLOBS=$(printf " '%s.x*'" $MODS) \
       && SCOPE_RE=$(printf '%s\n' "$MODS" | sed 's/\./\\./g' | paste -sd'|' -)
     # mutmut caches verdicts in ./mutants and only invalidates one when the
