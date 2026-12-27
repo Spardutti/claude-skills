@@ -72,6 +72,13 @@ qa_pass() {
   echo "qa-pass recorded"
 }
 
+review_pass() {
+  local PROJECT=$PWD
+  read_scope
+  qa_key "${FILES[@]}" > "$PROJECT/.claude/review-pass" || stop "cannot write $PROJECT/.claude/review-pass"
+  echo "review-pass recorded"
+}
+
 scope() {
   local branch scope base files diff f agents="" PROJECT=$PWD
   subagents_on && agents=1
@@ -92,9 +99,13 @@ scope() {
     done
   fi
   echo "diff $diff"
-  echo "review /code-review medium origin/$(base_branch)...$branch"
+  if [ "$(cat "$PROJECT/.claude/review-pass" 2>/dev/null)" = "$(qa_key "${files[@]}")" ]; then
+    echo "review passed, not re-run: nothing changed since the bug review"
+  else
+    echo "review /code-review medium origin/$(base_branch)...$branch"
+    node "$HERE/ship-log.mjs" step review start >/dev/null 2>&1
+  fi
   [ -n "$agents" ] && echo "gate agent"
-  node "$HERE/ship-log.mjs" step review start >/dev/null 2>&1
   return 0
 }
 
@@ -175,10 +186,11 @@ case "${1:-}" in
   scope) scope ;;
   qa) qa ;;
   qa-pass) qa_pass ;;
+  review-pass) review_pass ;;
   agents) if subagents_on; then echo "subagents on"; else echo "subagents off"; fi ;;
   secrets) secrets ;;
   merge) merge_check "${2:-}" ;;
   land) land "${2:-}" "${3:-}" ;;
   release) release ;;
-  *) echo "usage: ship-prep.sh start | scope | qa | qa-pass | agents | secrets | merge [pr] | land <pr> [squash|merge] | release" >&2; exit 2 ;;
+  *) echo "usage: ship-prep.sh start | scope | qa | qa-pass | review-pass | agents | secrets | merge [pr] | land <pr> [squash|merge] | release" >&2; exit 2 ;;
 esac

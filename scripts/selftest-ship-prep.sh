@@ -142,3 +142,10 @@ qa_is "a css edit after the pass runs it again" "qa small"
 bash "$SP" qa-pass >/dev/null
 printf '<b/>\n' > src/Card.tsx
 qa_is "a screen edit after the pass runs it again" "qa small"
+
+review_line() { bash "$SP" scope 2>&1 | grep '^review '; }
+sl_ok "no recorded review names the review to run" test "$(review_line | cut -d" " -f1-3)" = "review /code-review medium"
+bash "$SP" review-pass >/dev/null
+sl_ok "a recorded review skips the review" test "$(review_line)" = "review passed, not re-run: nothing changed since the bug review"
+printf 'l2\n' >> src/a.ts
+sl_ok "a source edit after the review runs it again" test "$(review_line | cut -d" " -f1-3)" = "review /code-review medium"

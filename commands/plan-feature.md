@@ -57,7 +57,10 @@ longer matches its code: tell the user in Step 3, and never trust that entry's n
    API roots and specs, i18n files, flags and config, type and event registries.
 3. Read each to confirm the change must register there, and note its line count (`loc`)
    Only files the change must edit — never files it only reads, never every consumer.
-4. List the old findings the edit hook lets stand in those files:
+4. **Readers of a changed figure.** If the change alters what a shared value means or sums
+   (a money total, a monthly sum, a count, a status), grep every screen, total and report that
+   reads it. Note each as `changes` or `stays`, with why. Each `changes` is a touch point too.
+5. List the old findings the edit hook lets stand in those files:
    `node .claude/hooks/lint-ratchet.mjs --debt <touch point files…>` (prints nothing when none).
 
 Keep the findings short — symbol and `path:line` for reuse, exemplar files for the pattern, and
@@ -121,6 +124,9 @@ Print only what code cannot say. Never list reuse, extend or add targets here �
 ## Pattern to follow
 <1–3 bullets pointing at an existing feature to mirror, with file paths>
 
+## Readers
+- `<file>` — <what it shows>: changes | stays — <why>
+
 ## Splits
 - `<file>` (<loc> LOC) — split <part> into `<new file>` before adding to it
 
@@ -135,6 +141,8 @@ Print only what code cannot say. Never list reuse, extend or add targets here �
 ```
 
 **Requirements.** Copy them from `DISCOVERY.md`'s Success criteria and Edge cases when it exists; otherwise draft them from Step 1 and the Step 3 answers. Each one is observable — "export skips invoices outside the range", not "export works" — and needs a pending test or QA flow that carries its id.
+
+**Readers.** List every reader Step 2 found, each marked `changes` or `stays`. Each `changes` needs a requirement and a test. Leave the section out when the change alters no shared figure.
 
 **Size check.** Each touch point you noted carries a `loc`. If extending a file pushes it near or over 200 lines, or it is already over, list the split under Splits so it is approved up front, not found mid-build.
 
@@ -204,14 +212,16 @@ Before reporting, grep the touched files for the `stub` marker. None may remain.
 
 ### Ready for review
 
-The user tests a change that already works, so a broken screen never reaches them. `/deliver` re-checks only what changed after this.
+Done means ready for the PR. `/deliver` then only commits and opens it: it skips each check below until a file changes. Run them in this order. The gate is slow, so it runs once, last.
 
 1. **Scope.** Grep the touched test files and `.claude/qa-flows.md` for each requirement id in `.claude/PLAN.md`. Write the test for any id with none.
-2. **The gate.** Run `bash .claude/hooks/ship-gate.sh` and follow `/deliver`'s rules for its exit code: write the test that kills each survivor and run it again. A file over the limit or in the wrong folder goes to the user, unsplit and unmoved.
-3. **The browser check.** Run `bash .claude/hooks/ship-prep.sh qa`. On `qa small` or `qa ticket`, launch one `qa-runner` agent exactly as `/deliver`'s browser check says: the user's words, never the diff. Fix each `fail`, run the gate again, and launch it again; stop after **two** rounds. On `qa setup missing`, print that line.
-4. When every flow passes, run `bash .claude/hooks/ship-prep.sh qa-pass`. `/deliver` then skips the browser check until a file changes.
+2. **The bug review.** Commit the build on the feature branch, then run `/deliver`'s bug review exactly as it says there: one round, sort, no proof no fix. Then run `bash .claude/hooks/ship-prep.sh review-pass`.
+3. **The browser check.** Run `bash .claude/hooks/ship-prep.sh qa`. On `qa small` or `qa ticket`, launch one `qa-runner` agent exactly as `/deliver`'s browser check says: the user's words, never the diff. Fix each `fail` and launch it again; stop after **two** rounds. On `qa setup missing`, print that line. When every flow passes, run `bash .claude/hooks/ship-prep.sh qa-pass`.
+4. **The gate.** Run `bash .claude/hooks/ship-gate.sh` and follow `/deliver`'s rules for its exit code: write the test that kills each survivor and run it again. A file over the limit or in the wrong folder goes to the user, unsplit and unmoved.
 
-In the report, add one line per requirement with the test or flow that proves it, one line per flow with its result and proof path, and the gate's exit code.
+A code fix in step 3 changes the files, so `/deliver` reviews again. Say so in the report.
+
+In the report, add one line per requirement with the test or flow that proves it, one line per flow with its result and proof path, each review finding with its verdict, and the gate's exit code.
 
 ## Rules
 
@@ -229,6 +239,8 @@ In the report, add one line per requirement with the test or flow that proves it
 - Always list observable requirements under `## Requirements`, each with a test or QA flow that carries its id — never report a build while one has none.
 - If the scan finds nothing useful, say so in the plan ("no existing pattern found — this is a greenfield area") rather than padding.
 - Always propose a fix for every line `--debt` prints for the files the plan edits, under Debt, then ask one short yes or no for the fixes worth doing — never fix debt the user did not approve.
+- Always list every reader of a shared figure the change alters, marked `changes` or `stays` — never only the files you edit.
+- Always run the bug review before the gate — never run the gate before the code stops changing.
 - Always flag an extend target whose `loc` is near/over 200 lines and make the file split an explicit planned step — never let a "no new files" plan silently collide with the 200-line limit.
 - Cap the notes at ~40 lines.
 - Always write `.claude/qa-flows.md` for a change that touches a screen, from the request only — never from the stubs or code.

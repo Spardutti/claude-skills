@@ -106,6 +106,9 @@ It prints `base <sha>`, one line per changed source file with its new-side lines
 starts the review step in the ship log. Every check below uses exactly this scope;
 never rebuild it, never scan the whole repo.
 
+A `review passed` line means `/plan-feature` already reviewed these exact files: skip the bug
+review below, and the gate's re-run after it.
+
 A `plan none` line means this branch adds files and skipped the registry. Ask the user once:
 continue, or stop and run `/plan-feature`. It never stops the ship by itself.
 
@@ -319,7 +322,7 @@ gh pr create --base <base> --title '<conventional title, ≤70 chars>' --body-fi
 
 No other sections — no Review notes, Related, Decisions, Verification, Background. No tooling words a teammate would not know: say "a test gap the mutation tool found", not "a surviving mutant". A body that needs a sentence over 25 words is explaining, not describing — cut it.
 
-5. Delete `.claude/PLAN.md`, `.claude/qa-flows.md` and `.claude/qa-pass` if they exist: they belong to this PR.
+5. Delete `.claude/PLAN.md`, `.claude/qa-flows.md`, `.claude/qa-pass` and `.claude/review-pass` if they exist: they belong to this PR.
 6. Run `node .claude/hooks/ship-log.mjs pr <number>` (in a worktree: `CLAUDE_PROJECT_DIR=<worktree> node …`), then show the PR URL.
 
 ## Stage: merge
