@@ -93,3 +93,14 @@ while IFS= read -r line; do
     *) FAIL=$((FAIL+1)); printf '  FAIL %s\n' "${line#FAIL }" ;;
   esac
 done <<< "$OUT"
+
+SHIPPED=$(grep -o '"prepack": "[^"]*' "$HERE/../cli/package.json" | grep -o '\.\./scripts/[^ ]*' | sed 's|^\.\./scripts/||')
+HEADERS=$(env -C "$HERE" node -e '
+const fs = require("fs");
+const rule = JSON.parse(fs.readFileSync("../rules/general.json", "utf8")).text.find((r) => r.id === "no-file-header");
+const hits = process.argv.slice(1).filter((f) => new RegExp(rule.files).test(f) && new RegExp(rule.pattern).test(fs.readFileSync(f, "utf8")));
+console.log(hits.join(" "));' $SHIPPED)
+sl_ok "no shipped script opens with a header comment (${HEADERS:-none})" test -z "$HEADERS"
+for s in ship-gate.sh gauntlet.sh; do
+  sl_ok "$s --help prints its settings and runs nothing" bash -c "bash '$HERE/$s' --help < /dev/null | grep -q GAUNTLET_"
+done

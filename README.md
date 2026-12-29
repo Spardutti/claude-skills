@@ -227,7 +227,7 @@ scripts/       validate-skills.mjs — checks skill length caps and reference in
                gauntlet.sh — the Stop-hook verification gates, embedded by the CLI
                ship-gate.sh — /deliver's file-length, folder-structure and mutation checks, behind an exit code
                ship-gate-hook.sh — refuses gh pr create/merge without a ship-gate receipt
-               version-check.sh — SessionStart nudge when a newer catalog is published
+               version-check.sh — SessionStart nudge when a newer catalog is published (`CLAUDE_SKILLS_NO_VERSION_CHECK=1` turns it off)
                skill-flags-record.sh — logs each /code-review finding for /add-rule
                edit-check.sh — PostToolUse check on each edited file: line-limit.sh, lint-ratchet.mjs, .edit-rules.json
                bash-check.sh — PostToolUse check on files a shell command changed: runs edit-check.sh on each

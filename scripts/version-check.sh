@@ -1,24 +1,4 @@
 #!/usr/bin/env bash
-# version-check.sh — SessionStart. Says once a day when a newer catalog exists.
-#
-# SessionStart stdout is added to the model's context, so this does not draw a
-# banner: it tells the assistant, and the assistant mentions it. That is the
-# whole reach of this hook — it never installs anything and never asks a
-# question the user has to answer before working.
-#
-# The rule that keeps it invisible: NEVER touch the network in the foreground.
-# A session start that waits on npm is a session start that hangs on a bad
-# connection, and a version nudge is not worth one second of that. So it reads
-# a cache written by the PREVIOUS session's background refresh, and kicks off
-# the next refresh detached. The first session after an install therefore says
-# nothing, and after that the answer is at worst a day old — which is the right
-# resolution for "there is a new version" anyway.
-#
-# Silent when: no manifest, no cache yet, offline, already current, or the user
-# has already been told today.
-#
-#   CLAUDE_SKILLS_NO_VERSION_CHECK=1   turns it off entirely
-
 set -uo pipefail
 
 [ -n "${CLAUDE_SKILLS_NO_VERSION_CHECK:-}" ] && exit 0

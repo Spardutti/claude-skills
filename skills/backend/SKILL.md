@@ -153,14 +153,15 @@ No timers inside the web process. Scheduled work is a service function, run by a
 2. **Always declare each route's response schema and status code** — never return a database row.
 3. **Always validate outside input once, at entry** — never again in the service.
 4. **Always check sign-in at the router** — public routes go in their own router.
-5. **Always put the signed-in user or tenant in the query** for owned data — a row the caller does not own answers 404.
-6. **Always read roles from the database**, not from the token.
-7. **Always raise named errors from the service** — one handler builds the response; no `try` in routes.
-8. **Never send an exception's text, a stack or a query to the client.**
-9. **Never swallow an error** — no empty catch, no default returned in place of a failure.
-10. **Always wrap writes that belong together in one transaction**, owned by the service.
-11. **Never make a network call inside a transaction.**
-12. **Always read config from the settings module** — never the environment directly — and never give a secret a default.
-13. **Always set a timeout on outbound calls**, and parse what comes back.
-14. **Never return a bare array from a list**, and always clamp the page size.
-15. **Never run timers in the web process** — scheduled work is an outside trigger on an idempotent function.
+5. **Never call FastAPI's `app.mcp()` without `auth=`** — router and global dependencies do not cover MCP tools.
+6. **Always put the signed-in user or tenant in the query** for owned data — a row the caller does not own answers 404.
+7. **Always read roles from the database**, not from the token.
+8. **Always raise named errors from the service** — one handler builds the response; no `try` in routes.
+9. **Never send an exception's text, a stack or a query to the client.**
+10. **Never swallow an error** — no empty catch, no default returned in place of a failure.
+11. **Always wrap writes that belong together in one transaction**, owned by the service.
+12. **Never make a network call inside a transaction.**
+13. **Always read config from the settings module** — never the environment directly — and never give a secret a default.
+14. **Always set a timeout on outbound calls**, and parse what comes back.
+15. **Never return a bare array from a list**, and always clamp the page size.
+16. **Never run timers in the web process** — scheduled work is an outside trigger on an idempotent function.

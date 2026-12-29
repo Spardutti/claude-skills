@@ -1,54 +1,30 @@
 #!/usr/bin/env bash
-# gauntlet.sh — Stop hook: fast deterministic gates on the changed diff.
-#
-# Runs when Claude finishes a turn. Silent when green. On a red gate it exits 2:
-# the turn keeps going, the user is shown why, and Claude is handed the failure.
-#
-# Two things the hook contract makes non-negotiable:
-#   - stop_hook_active must short-circuit, or a red gate loops forever.
-#   - A hook that hits its timeout (600s default for command hooks) is cancelled
-#     and its output discarded, so the turn ends as if the hook never ran. Keep
-#     the gates fast; that is a silent pass, not a block.
-#
-# Only cheap gates belong here (target: under ~30s). Mutation testing, deep
-# review, and the spec checklist are the /gauntlet command's job, not this hook's.
-#
-# Skip ladder, cheapest first — quits at the first "no":
-#   1. no changed files
-#   2. no changed *code* files (docs/config only)
-#   3. no code changed since this session's last green run
-#   4. no gates detected for this repo
-#
-# Config, both optional and both KEY=value files that get sourced in this order:
-#   ~/.claude/gauntlet.conf          your defaults for every project
-#   <project>/.claude/gauntlet.conf  overrides for this one; wins key by key
-#   GAUNTLET_OFF=1                 disable entirely
-#   GAUNTLET_TYPECHECK="cmd"       explicit typecheck command ("" to skip)
-#   GAUNTLET_TEST="cmd"            explicit test command; $FILES = changed code files
-#   GAUNTLET_CODE_EXT="ts|tsx|py"  override which extensions count as code
-#   GAUNTLET_DEBUG=1               print the outcome to stderr on every run
-#   GAUNTLET_REQUIRE_TESTS=1       block when a runner matched 0 test files
-#   GAUNTLET_SLOW=30               warn the user when a run takes this many seconds
-#
-# Setting either command switches the whole repo to explicit mode — auto-detection
-# is off, and only what you set runs.
-#
-# Per-project runners, for tests that cannot run on the host at all:
-#   <project>/.gauntlet-test        executable; run instead of the detected test
-#                                   command, with $FILES as its arguments
-#   <project>/.gauntlet-typecheck   executable; run instead of the detected
-#                                   typecheck command
-#
-# <project> is any directory holding a package.json or pyproject.toml, so one
-# half of a monorepo can run on the host while the other runs in a container.
-# Unlike GAUNTLET_TEST these do not disable detection anywhere else. Typically a
-# two-line `docker compose run --rm -T api pytest "$@"`. Same shape as
-# ship-gate's .mutmut-run.
-#
-# Every run records why it ended in /tmp/claude-gauntlet-<session>.why, so a green
-# run and a skipped one are told apart without re-running the hook.
-
 set -uo pipefail
+
+if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then
+  cat <<'H'
+gauntlet.sh — Stop hook: types and tests on the changed files, after each turn.
+Silent when green. A red gate exits 2 and hands Claude the failure.
+
+Settings, in ~/.claude/gauntlet.conf, then <project>/.claude/gauntlet.conf (wins key by key):
+  GAUNTLET_OFF=1                  turn it off
+  GAUNTLET_TYPECHECK="cmd"        the typecheck command ("" to skip)
+  GAUNTLET_TEST="cmd"             the test command; $FILES holds the changed code files
+  GAUNTLET_CODE_EXT="ts|tsx|py"   which extensions count as code
+  GAUNTLET_DEBUG=1                print the outcome to stderr on every run
+  GAUNTLET_REQUIRE_TESTS=1        block when a runner matched 0 test files
+  GAUNTLET_SLOW=30                warn when a run takes this many seconds
+Setting either command turns detection off for the whole repo: only what you set runs.
+
+Per-project runners, for tests that cannot run on the host:
+  <project>/.gauntlet-test        run instead of the detected tests, with $FILES as arguments
+  <project>/.gauntlet-typecheck   run instead of the detected typecheck
+<project> is any folder with a package.json or pyproject.toml. Detection stays on elsewhere.
+
+Why each run ended: /tmp/claude-gauntlet-<session>.why
+H
+  exit 0
+fi
 
 INPUT=$(cat 2>/dev/null || true)
 

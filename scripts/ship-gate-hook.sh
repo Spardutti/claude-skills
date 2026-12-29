@@ -1,23 +1,4 @@
 #!/usr/bin/env bash
-# ship-gate-hook.sh — PreToolUse on Bash. Refuses the commands that publish work
-# unless ship-gate.sh has left a receipt for exactly these changes.
-#
-# A gate written as an instruction is a gate an agent can decide is not worth the
-# time — and then report a pass it never earned, which is the part you cannot see
-# from the outside. This removes the claim entirely: either the receipt exists for
-# this exact content, or git does not run.
-#
-# The receipt key covers everything about to ship, so it survives `git commit`
-# and still matches at push time, and it changes the moment any file is edited —
-# a fix has to be re-gated instead of riding on the previous verdict.
-#
-# It gated `git commit` and `git push` until 2.23.0, and that was the wrong
-# moment. The gate's scope is merge-base..HEAD — the whole branch, because the
-# whole branch is what a PR ships — so a branch touching 46 files re-mutated all
-# 46 on every commit. Fifteen minutes, twenty times, for one branch. Neither a
-# commit nor a push to a feature branch publishes anything, so neither is gated
-# now: the cost is paid once, at the point work actually ships.
-
 INPUT=$(cat)
 . "$(cd "$(dirname "$0")" && pwd)/gate-config.sh" 2>/dev/null || exit 0
 

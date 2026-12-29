@@ -1,56 +1,41 @@
 #!/usr/bin/env bash
-# ship-gate.sh — the deterministic half of /deliver's quality gate.
-#
-# File length and mutation are not judgement calls, so they do not live in prose
-# where a model can decide they are not worth it. They live here, behind an exit
-# code. /deliver runs this and obeys the result; the skills audit stays in the
-# command, because that one genuinely needs a model.
-#
-#   bash .claude/hooks/ship-gate.sh [base-ref]
-#   bash .claude/hooks/ship-gate.sh --key      print the receipt key and stop
-#   bash .claude/hooks/ship-gate.sh --force    write a FORCED receipt, run nothing
-#   bash .claude/hooks/ship-gate.sh --baseline accept the survivors as debt, reusing
-#                                              this tree's last run, and write the receipt
-#
-# On completion it writes a RECEIPT at /tmp/claude-shipgate-<key>, and the
-# PreToolUse hook refuses `git commit` / `git push` without a matching one. The
-# point is that a gate has to be evidence rather than an instruction: a sentence
-# saying "run this first" is a sentence an agent can decide is not worth it, and
-# then report a pass it never earned. A receipt cannot be reported, only produced.
-#
-# The key is the content of everything about to ship, so it is the same before
-# and after `git commit` — and it changes the moment anything is edited, which is
-# what makes a fix re-gate itself instead of riding on the previous verdict.
-#
-# Exit codes:
-#   0  clean — nothing over the line limit, nothing survived, nothing uncovered
-#   1  findings that must be dealt with before shipping
-#   2  ran, but could not prove the tests (a mutation tool is missing, or page tests
-#      count as proof) — report, don't block; the output names the fix and where
-#
-# Config: the same .claude/gauntlet.conf as the Stop hook.
-#   GAUNTLET_MAX_LINES=200   the per-file limit; 0 turns the check off
-#   GAUNTLET_BASE=staging    the trunk to measure from, tried before develop, dev, main
-#   GAUNTLET_SOURCE_EXT=...  which extensions count as source. Deliberately NOT
-#                            GAUNTLET_CODE_EXT: the Stop hook's key answers a
-#                            different question, and a docs repo sets it to .md
-#   GAUNTLET_IGNORE_EXT=...  extensions that need no gate at all. An extension in
-#                            neither list is reported UNPROVEN rather than passed
-#   GAUNTLET_IGNORE_FILES=.. space-separated globs, matched against /<path>, for
-#                            files nobody wrote: generated code and vendored
-#                            components. They are named in the output, never
-#                            dropped silently. Set it to "" to gate everything
-#   GAUNTLET_MUTATE="cmd"    one explicit mutation command for the whole repo,
-#                            replacing per-project detection. $MUTATE_FLAGS holds
-#                            the --mutate flags, $FILES the changed files.
-
 set -uo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/gate-config.sh" && . "$HERE/ship-gate-projects.sh" && . "$HERE/ship-gate-structure.sh" && . "$HERE/ship-gate-files.sh" && . "$HERE/ship-gate-mutmut.sh" && . "$HERE/ship-gate-agents.sh" && . "$HERE/ship-gate-deps.sh" || { echo "ship-gate: cannot read its helpers in $HERE"; exit 1; }
 
+usage() {
+  cat <<'H'
+ship-gate.sh — the file length, folder and mutation checks /deliver runs before a PR.
+
+  bash .claude/hooks/ship-gate.sh [base-ref]
+  bash .claude/hooks/ship-gate.sh --key        print the receipt key and stop
+  bash .claude/hooks/ship-gate.sh --scope      print the base and the changed lines, and stop
+  bash .claude/hooks/ship-gate.sh --force      write a FORCED receipt, run nothing
+  bash .claude/hooks/ship-gate.sh --baseline   accept the survivors as debt and write the receipt
+
+A pass writes a receipt at /tmp/claude-shipgate-<key>. Without one, opening a PR is refused.
+
+Exit codes:
+  0  clean: nothing over the line limit, nothing survived, nothing uncovered
+  1  findings to fix before shipping
+  2  ran, but could not prove the tests (no mutation tool, or page tests); the output names the fix
+
+Settings, in .claude/gauntlet.conf:
+  GAUNTLET_MAX_LINES=200    the per-file limit; 0 turns the check off
+  GAUNTLET_BASE=staging     the trunk to measure from, tried before develop, dev, main
+  GAUNTLET_SOURCE_EXT=...   extensions that count as source
+  GAUNTLET_IGNORE_EXT=...   extensions that need no gate; one in neither list is UNPROVEN
+  GAUNTLET_IGNORE_FILES=..  globs matched against /<path> for generated or vendored files;
+                            they are named in the output. "" gates everything
+  GAUNTLET_MUTATE="cmd"     one mutation command for the whole repo; $MUTATE_FLAGS holds
+                            the --mutate flags, $FILES the changed files
+H
+}
+
 MODE=""
 case "${1:-}" in
+  --help|-h)  usage; exit 0 ;;
   --key)      MODE=key; shift ;;
   --scope)    MODE=scope; shift ;;
   --force)    MODE=force; shift ;;
