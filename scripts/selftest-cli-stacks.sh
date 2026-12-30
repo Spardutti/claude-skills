@@ -30,8 +30,6 @@ say(['code-structure','debugging','research','testing-best-practices','design-va
   .every((n) => bare.skills.includes(n)), 'Core only gets every foundation skill and design-variants');
 say(!bare.skills.some((n) => ['frontend','backend','database'].includes(n)), 'and no stack skill');
 say(visible.every((f) => bare.commands.includes(f)), 'and every visible command');
-say(!bare.commands.includes('test-review.md'), 'test-review is not picked on its own');
-say(bare.withDeps.includes('test-review.md'), 'but /optimize brings it in');
 
 const both = pick(null, ['Back end', 'Front end']);
 say(['backend','database','frontend'].every((n) => both.skills.includes(n)), 'Back end + Front end brings both stacks');

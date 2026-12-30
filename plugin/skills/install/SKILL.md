@@ -45,9 +45,8 @@ When the user asks to turn agents on, add this line to the project's `.claude/ga
 GAUNTLET_SUBAGENTS=1
 ```
 
-With it on, `/plan-feature` hands the build to `plan-builder` agents and `/deliver` runs its gate
-in a `gauntlet-gate` agent, so the main chat stays small across many features. Delete the line to
-turn it off. Tell them to start a new session.
+With it on, `/deliver` runs its gate in a `gauntlet-gate` agent, so the main chat stays small
+across many features. Delete the line to turn it off. Tell them to start a new session.
 
 ## The auto mode rule
 

@@ -4,7 +4,7 @@ description: "Use when the user asks to build, add or change a feature, or to fi
 category: Workflow
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Task, SendMessage
 requires-commands: [registry]
-requires-agents: [plan-builder, qa-runner]
+requires-agents: [qa-runner]
 argument-hint: "<short feature or bug description>"
 ---
 
@@ -105,8 +105,6 @@ Python uses `raise NotImplementedError("stub")` and `@pytest.mark.skip(reason="s
 
 Run the type checker each touched app already uses (`tsc --noEmit`, `mypy`, `pyright`). Fix the sketch until it passes. If the app has no type checker, import every touched module instead (`python -c "import app.export"`) and say it proves less — names resolve, types go unchecked.
 
-Run `bash .claude/hooks/ship-prep.sh agents` once. On `subagents off`, say nothing about agents. On `subagents on`, say how many `plan-builder` agents you would use instead, one per part, with each part's files: "I'd use 3 subagents: spot skills (5 files), flying skills (6), chasing skills (4)." A small build gets one: "I'd use 1 subagent", so the build's reads and test output stay out of this chat across many features. Print that line in the Step 5 stop message, just above the choices.
-
 ## Step 4b — Notes the Stubs Cannot Hold
 
 Print only what code cannot say. Never list reuse, extend or add targets here — the stub diff already shows them, and two copies drift.
@@ -195,15 +193,6 @@ Build only the fixes the user says yes to. Once one is fixed, run the `--baselin
 
 When the user says go, build the plan yourself, in this conversation. Do not spawn agents to write code: parallel code-writing workers each reloaded their skills and the plan, crossed messages, and re-reported, and one feature spent 51 minutes waiting on its slowest worker. One agent gives the user one diff to review.
 
-**Unless the user turned subagents on.** On `subagents off`, build it yourself as above. On `subagents on`, build it the way the stop message said, unless the user changed it:
-
-- **N subagents**: give each part to a `plan-builder` agent, named after its part (`spot-builder`). First do every shared file and every planned file split yourself: route registry, export index, migration, config, i18n, and any file the plan splits before it grows. An agent never splits a file. Then pass each agent its owned files, the files it must not touch, its stubs and tests, what to reuse, the decisions that bind it, and its test, type check, format and lint commands.
-- Launch every part in one message. The stubs are the contract, so a part that only uses another part's types or signatures does not wait. Put a signature change another part needs, like a new return type, in the stubs. Hold a part back only when its tests need another part's real behavior.
-- Read every report. A `blocked` line or a decision the plan did not make goes to the user before you continue.
-- When the Stop hook reports a failure, send an error in one agent's owned files back to that agent with `SendMessage`, by its name. Fix it yourself only when it sits in a shared file, comes from two parts meeting, or the agent is gone after a restart.
-- When the last agent reports, do only the `stub` grep, the signature compare below, and every command the agents listed under `shared:`, once. Two agents writing a shared file at once, like a baseline, can bank each other's new findings as old debt. Never run the full test suite: the Stop hook runs it when your turn ends.
-- Then run **Ready for review** below, and report to the user: what each agent built, every test an agent changed or deleted and why, and every decision or `blocked` line. End with: "Test it, then run `/deliver` when it looks right."
-
 Build the side others depend on first (schema and API before the screens that call them). Fill the stubs in place and turn each pending test into a real one. Write the tests for what you write, and run each touched app's tests and type check before moving on.
 
 If a stub's signature turns out wrong, stop and tell the user why before changing it — never work around a stub with a hack inside the body. The design was approved as signatures, so a changed signature is a changed plan.
@@ -227,7 +216,6 @@ In the report, add one line per requirement with the test or flow that proves it
 
 - Always check for a `DISCOVERY.md` (or a path in `$ARGUMENTS`) before Step 1, and treat its scope, non-goals, edge cases and success criteria as resolved input — never re-ask what it already settled, and never revive a framing it rejected.
 - Always scan the repo yourself before asking the user anything — never spawn subagents to scan.
-- Never give code to a `plan-builder` agent unless `ship-prep.sh agents` prints `subagents on` and the stop message offered subagents.
 - Always ground clarifying questions in actual scan findings — never ask generic product questions.
 - Always print the plan and stop before Step 5 — never build until the user approves it.
 - Always end the stop message with the approval question as its last line — never end it on a summary.

@@ -17,17 +17,17 @@ case "$OUT" in *" new "*) FAIL=$((FAIL+1)); printf '  FAIL %s — %s\n' "an old 
 node -e "
   const f='$CR/.claude/.claude-skills.json', fs=require('fs');
   const m=JSON.parse(fs.readFileSync(f,'utf8'));
-  m.known=m.known.filter((k)=>k!=='handoff.md' && k!=='registry.md');
+  m.known=m.known.filter((k)=>k!=='dream.md' && k!=='registry.md');
   fs.writeFileSync(f, JSON.stringify(m));
 "
 OUT=$(cli_run "$CR" --sync)
-cli_case "a command added to the catalog since the last sync is named" "new /handoff" "$OUT"
+cli_case "a command added to the catalog since the last sync is named" "new /dream" "$OUT"
 N=$((N+1))
 case "$OUT" in *"new /registry"*) FAIL=$((FAIL+1)); printf '  FAIL %s\n' "one already installed is not named as new" ;;
   *) PASS=$((PASS+1)); printf '  ok   %s\n' "one already installed is not named as new" ;; esac
 OUT=$(cli_run "$CR" --sync)
 N=$((N+1))
-case "$OUT" in *"new /handoff"*) FAIL=$((FAIL+1)); printf '  FAIL %s\n' "and it is named once, not on every sync" ;;
+case "$OUT" in *"new /dream"*) FAIL=$((FAIL+1)); printf '  FAIL %s\n' "and it is named once, not on every sync" ;;
   *) PASS=$((PASS+1)); printf '  ok   %s\n' "and it is named once, not on every sync" ;; esac
 
 for f in "$HERE"/../commands/*.md; do
