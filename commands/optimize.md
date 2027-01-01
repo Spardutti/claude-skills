@@ -83,6 +83,14 @@ Two views. The suspect agents only read files, so send them while baseline run 2
 
 Rank by what the profile shows, not by how convincing the story is. A CPU-bound job gains nothing from removing a lock; a lock-bound one gains nothing from cheaper code.
 
+3. **The table — then wait.** Show the suspects as one numbered table, sorted by expected speedup, which comes from the profile's share of the time, not the story. Columns: `#`, change, file:line, expected speedup, trade-offs (memory, readability, a cap that now needs care, invariant risk). Ask which numbers to run. Run only those, in table order. A suspect found later joins the table with the next number; ask before running it.
+
+```
+#  change                          where                   speedup  trade-offs
+1  one engine per session          api/tests/conftest.py:41  15-30%   a test that swaps the engine must reset it
+2  uuid4 email per test user       api/tests/conftest.py:70  10-20%   none
+```
+
 ## Step 4 — Rounds (one at a time)
 
 Never run two rounds, or a round beside anything else heavy: parallel benchmarks skew each other.
@@ -112,7 +120,7 @@ Stop at the first of:
 
 - the target is met;
 - two kept rounds in a row each gained under 5%;
-- no suspect is left.
+- no picked suspect is left.
 
 Then run the project's full test suite, its linter and its type check once. The invariant covers the benchmark; these cover everything a kept change touched.
 
@@ -140,6 +148,7 @@ If the cause is a **pattern**, not a one-off, write it as one rule the way a ski
 - NEVER profile beside a benchmark run.
 - NEVER read into or change another project.
 - ALWAYS get the user's yes on the invariant before `base1` runs.
+- ALWAYS show the numbered table and run only the numbers the user picked.
 - ALWAYS run a round through `bench.sh <round>`, never the job by hand.
 - ALWAYS profile after a wrong prediction, before the next round.
 - ALWAYS rerun once before judging an invariant that moved by one or two items.

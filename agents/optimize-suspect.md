@@ -34,7 +34,8 @@ Return **only** a JSON array, most likely cause first, at most 4 entries:
     "evidence": ["api/tests/conftest.py:70", "api/db/06_auth.sql:35"],
     "change": "give each test user a uuid4 email",
     "prediction": "with 8 workers, time drops well past the 14% that more workers alone gave",
-    "invariant_risk": "none — no test asserts that email"
+    "invariant_risk": "none — no test asserts that email",
+    "tradeoff": "none"
   }
 ]
 ```
@@ -50,3 +51,4 @@ If nothing through your lens explains the numbers, return `[]`.
 - NEVER propose a change that adds waiting elsewhere. Your lens is one of four, so check the others' ground before suggesting it: `TRUNCATE` in place of `DELETE FROM` is cheaper per test, and it locks the whole table, so parallel workers queue harder.
 - NEVER look outside the project you were given.
 - ALWAYS state the prediction so a single benchmark run can confirm or refute it.
+- ALWAYS name the change's cost in `tradeoff`: memory, readability, a new cap to keep in mind. Write `none` only when you looked.
